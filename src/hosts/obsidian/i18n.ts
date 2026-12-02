@@ -38,6 +38,8 @@ export interface Strings {
   errors: Record<ErrorKind, string>;
   noKeyNotice: string;
   lastRun: LastRunStrings;
+  pageEdit: PageEditStrings;
+  editPageCommand: string;
   settings: SettingsStrings;
 }
 
@@ -47,6 +49,17 @@ export interface LastRunStrings {
   copied: string;
   staysLocal: string;
   noRun: string;
+}
+
+/** The words of "Edit this page" and its preview. */
+export interface PageEditStrings {
+  title: (page: string) => string;
+  newSections: string;
+  summary: string;
+  apply: string;
+  cancel: string;
+  nothing: string;
+  done: string;
 }
 
 export interface SettingsStrings {
@@ -113,6 +126,16 @@ const EN: Strings = {
   statusError: `${PLUGIN_NAME} ⚠`,
   errors: EN_ERRORS,
   noKeyNotice: `${PLUGIN_NAME} needs a key for the AI service you picked. Add one in its settings.`,
+  editPageCommand: 'Edit this page: sections and summary',
+  pageEdit: {
+    title: (page) => `Edit ${page}`,
+    newSections: 'New sections',
+    summary: 'Summary',
+    apply: 'Apply',
+    cancel: 'Cancel',
+    nothing: 'Nothing to change on this page.',
+    done: 'Page updated.',
+  },
   lastRun: {
     title: 'The last run',
     copy: 'Copy',
@@ -158,6 +181,16 @@ const TR: Strings = {
   statusError: `${PLUGIN_NAME} ⚠`,
   errors: TR_ERRORS,
   noKeyNotice: `Konu önerebilmek için seçtiğiniz yapay zekâ hizmetinin anahtarı gerekiyor. ${PLUGIN_NAME} ayarlarından ekleyin.`,
+  editPageCommand: 'Bu sayfayı düzenle: bölümler ve özet',
+  pageEdit: {
+    title: (page) => `${page} sayfasını düzenle`,
+    newSections: 'Yeni bölümler',
+    summary: 'Özet',
+    apply: 'Uygula',
+    cancel: 'Vazgeç',
+    nothing: 'Bu sayfada değiştirilecek bir şey yok.',
+    done: 'Sayfa güncellendi.',
+  },
   lastRun: {
     title: 'Son çalışma',
     copy: 'Kopyala',

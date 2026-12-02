@@ -1,23 +1,29 @@
 /**
- * Copies the shared placement files from the Backend, their one source, and
- * says what changed. Run it after the Backend's instruction, schema or golden
- * cases change: `npm run sync:shared -- [path/to/source]`.
+ * Copies the shared instruction, schema and golden-case files from their
+ * upstream source and says what changed. Run it after the source changes:
+ * `npm run sync:shared -- [path/to/source]`.
  *
  * Never edit `shared/` by hand: the next sync would undo it, and the plugin
  * would quietly ask the model differently from its source.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
-const BACKEND_SHARED = 'src/application/workflows/topic_analysis/placement/shared';
-const backend = resolve(process.argv[2] ?? '../Backend');
-const source = join(backend, BACKEND_SHARED);
+/** Each upstream folder and where its files go in `shared/`. */
+const SOURCES = [
+  { from: 'src/application/workflows/topic_analysis/placement/shared', to: '.' },
+  { from: 'src/application/workflows/topic_analysis/editor/shared', to: 'editor' },
+  { from: 'src/application/workflows/topic_summaries/shared', to: 'summary' },
+];
+
+const upstream = resolve(process.argv[2] ?? '../Backend');
 const target = resolve('shared');
 
 function read(path: string): string | undefined {
   return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 }
 
+/** The instruction and schema files of a folder, and its golden cases. */
 function filesIn(dir: string): string[] {
   if (!existsSync(dir)) return [];
   const top = readdirSync(dir).filter((name) => /\.(md|json)$/.test(name) && name !== 'README.md');
@@ -26,20 +32,25 @@ function filesIn(dir: string): string[] {
   return [...top, ...cases];
 }
 
-if (!existsSync(source)) {
-  console.error(`No shared placement files at ${source}. Pass the Backend's path.`);
-  process.exit(1);
+function sync(fromDir: string, toDir: string): void {
+  const wanted = filesIn(fromDir);
+  for (const file of wanted) {
+    const destination = join(toDir, file);
+    const before = read(destination);
+    mkdirSync(dirname(destination), { recursive: true });
+    copyFileSync(join(fromDir, file), destination);
+    if (before !== read(destination)) console.log(`${before === undefined ? 'added  ' : 'changed'} ${destination}`);
+  }
+  for (const file of filesIn(toDir).filter((file) => !wanted.includes(file))) {
+    rmSync(join(toDir, file));
+    console.log(`removed ${join(toDir, file)}`);
+  }
 }
 
-const wanted = filesIn(source);
-mkdirSync(join(target, 'cases'), { recursive: true });
-for (const file of wanted) {
-  const before = read(join(target, file));
-  copyFileSync(join(source, file), join(target, file));
-  if (before !== read(join(target, file))) console.log(`${before === undefined ? 'added  ' : 'changed'} ${file}`);
+const missing = SOURCES.filter((source) => !existsSync(join(upstream, source.from)));
+if (missing.length > 0) {
+  console.error(`Missing at ${upstream}: ${missing.map((source) => source.from).join(', ')}. Pass the source's path.`);
+  process.exit(1);
 }
-for (const file of filesIn(target).filter((file) => !wanted.includes(file))) {
-  rmSync(join(target, file));
-  console.log(`removed ${file}`);
-}
-console.log(`Synced from ${source}. Review with: git diff shared/`);
+SOURCES.forEach((source) => sync(join(upstream, source.from), join(target, source.to)));
+console.log(`Synced from ${upstream}. Review with: git diff shared/`);

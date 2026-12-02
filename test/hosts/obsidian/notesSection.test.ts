@@ -7,9 +7,9 @@ const day = (text: string) => new Date(`${text}T00:00:00`);
 const pad = (value: number) => String(value).padStart(2, '0');
 const iso = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-const older: NoteRef = { linkPath: '2026-11-18', blockId: 'ts-a', day: day('2026-11-18'), line: 3 };
-const newer: NoteRef = { linkPath: '2026-12-01', blockId: 'ts-b', day: day('2026-12-01'), line: 0 };
-const section: NoteRef = { linkPath: 'Meeting notes Acme', blockId: 'ts-c', day: day('2026-11-20'), line: 2 };
+const older: NoteRef = { linkPath: '2026-11-18', blockId: 'ts-a', day: day('2026-11-18'), line: 3, text: 'a' };
+const newer: NoteRef = { linkPath: '2026-12-01', blockId: 'ts-b', day: day('2026-12-01'), line: 0, text: 'b' };
+const section: NoteRef = { linkPath: 'Meeting notes Acme', blockId: 'ts-c', day: day('2026-11-20'), line: 2, text: 'c' };
 
 describe('notesBody', () => {
   it('lists the page own notes newest first, then each section under its heading', () => {

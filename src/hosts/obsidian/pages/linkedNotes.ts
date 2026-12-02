@@ -12,6 +12,7 @@ interface Found {
   line: number;
   blockId: string;
   missing: boolean;
+  text: string;
 }
 
 /**
@@ -43,7 +44,7 @@ export class LinkedNotes {
     await this.addMissingIds(file, found.filter((entry) => entry.missing));
     const day = dayFromName(file.basename) ?? new Date(file.stat.ctime);
     const linkPath = file.path.replace(/\.md$/, '');
-    return found.map((entry) => ({ linkPath, blockId: entry.blockId, day, line: entry.line }));
+    return found.map((entry) => ({ linkPath, blockId: entry.blockId, day, line: entry.line, text: entry.text }));
   }
 
   /** The lines whose links lead to the topic, with their block id or a new one. */
@@ -54,7 +55,8 @@ export class LinkedNotes {
       .filter((block) => block.links.some(leadsThere))
       .map((block) => {
         const existing = blockIdOf(lines[block.line] ?? '');
-        return { line: block.line, blockId: existing ?? blockIdFor(fingerprint(plainText(block.content))), missing: !existing };
+        const text = plainText(block.content);
+        return { line: block.line, blockId: existing ?? blockIdFor(fingerprint(text)), missing: !existing, text };
       });
   }
 

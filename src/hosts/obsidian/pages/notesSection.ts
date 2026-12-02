@@ -14,6 +14,8 @@ export interface NoteRef {
   day: Date;
   /** Its line in the file, to keep a file's paragraphs in reading order. */
   line: number;
+  /** Its words, as the model reads them. */
+  text: string;
 }
 
 /** The notes of the page itself (no heading) or of one of its sections. */
@@ -22,8 +24,11 @@ export interface NoteGroup {
   notes: NoteRef[];
 }
 
-const START = '<!-- topic-scout:notes -->';
-const END = '<!-- /topic-scout:notes -->';
+/** The parts of a topic page the plugin writes, each between its own two markers. */
+export type PagePart = 'summary' | 'notes';
+
+const start = (part: PagePart) => `<!-- topic-scout:${part} -->`;
+const end = (part: PagePart) => `<!-- /topic-scout:${part} -->`;
 
 /** Newest day first; within one file, in reading order. */
 function byDay(a: NoteRef, b: NoteRef): number {
@@ -50,11 +55,19 @@ export function notesBody(groups: NoteGroup[], formatDay: (day: Date) => string)
  * text stays below it.
  */
 export function withNotesSection(page: string, body: string, heading: string): string {
-  const block = `${START}\n${body}\n${END}`;
-  const start = page.indexOf(START);
-  const end = page.indexOf(END);
-  if (start >= 0 && end > start) return page.slice(0, start) + block + page.slice(end + END.length);
-  return insertAfterFrontMatter(page, `## ${heading}\n${block}\n`);
+  return withMarkedPart(page, 'notes', body, heading);
+}
+
+/**
+ * The page with one marked part replaced by `body`, or added right after the
+ * front matter (under `heading` when given) when the page has none yet.
+ */
+export function withMarkedPart(page: string, part: PagePart, body: string, heading?: string): string {
+  const block = `${start(part)}\n${body}\n${end(part)}`;
+  const from = page.indexOf(start(part));
+  const to = page.indexOf(end(part));
+  if (from >= 0 && to > from) return page.slice(0, from) + block + page.slice(to + end(part).length);
+  return insertAfterFrontMatter(page, `${heading ? `## ${heading}\n` : ''}${block}\n`);
 }
 
 /** Front matter is `---` on the first line up to the next `---`. */
