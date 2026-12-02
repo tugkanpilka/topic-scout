@@ -181,7 +181,7 @@ export class FakeMetadataCache extends Events {
     for (const file of this.vault.getMarkdownFiles()) {
       const counts: Record<string, number> = {};
       for (const match of (this.vault.contents.get(file.path) ?? '').matchAll(WIKILINK)) {
-        const target = this.getFirstLinkpathDest((match[1] ?? '').trim(), file.path);
+        const target = this.getFirstLinkpathDest((match[1] ?? '').trim());
         if (target) counts[target.path] = (counts[target.path] ?? 0) + 1;
       }
       this.resolvedLinks[file.path] = counts;
