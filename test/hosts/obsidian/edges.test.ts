@@ -159,3 +159,62 @@ describe('parent pages', () => {
     expect(parentPagePath('Ayşe.md')).toBeUndefined();
   });
 });
+
+describe('more marked-part and quote edges', () => {
+  const quote = '- a [[n#^x|d]] %%ab%%';
+
+  it('sorts one file lines of one day by line', () => {
+    const note = (line: number) => ({ linkPath: 'n', blockId: 'b', day: new Date(2026, 0, 2), line, text: `l${line}`, words: `l${line}`, textKey: 'ab' });
+    const body = notesBody([{ notes: [note(5), note(1), note(3)] }], () => 'd');
+    expect(body.split('\n').map((line) => line.slice(2, 4))).toEqual(['l1', 'l3', 'l5']);
+  });
+
+  it('adds a fresh part when the markers are inverted or one is missing', () => {
+    const inverted = 'x\n<!-- /topic-scout:notes -->\n<!-- topic-scout:notes -->\n';
+    expect(withMarkedPart(inverted, 'notes', 'b')).toBe(`<!-- topic-scout:notes -->\nb\n<!-- /topic-scout:notes -->\n\n${inverted}`);
+    const onlyStart = 'x <!-- topic-scout:notes -->';
+    expect(withMarkedPart(onlyStart, 'notes', 'b').startsWith('<!-- topic-scout:notes -->\nb\n')).toBe(true);
+  });
+
+  it('keeps own lines exactly: several, a heading of another level, a ### mid-line; not blank ones', async () => {
+    const { withNotesSection } = await import('../../../src/hosts/obsidian/pages/notesSection');
+    const page = `<!-- topic-scout:notes -->\n${quote}\n   \n# Başlık\nNot ### x\n### Fiyat\n<!-- /topic-scout:notes -->\n`;
+    const result = withNotesSection(page, quote, 'Notes');
+    expect(result).toBe(`<!-- topic-scout:notes -->\n${quote}\n<!-- /topic-scout:notes -->\n# Başlık\nNot ### x\n`);
+  });
+
+  it('finds front matter that ends the file without a newline', () => {
+    expect(withMarkedPart('---\na: 1\n---', 'summary', 's')).toBe('---\na: 1\n---<!-- topic-scout:summary -->\ns\n<!-- /topic-scout:summary -->\n');
+  });
+
+  it('rejects anything glued after the key, and recognises every older quote', async () => {
+    const { isPluginLine } = await import('../../../src/hosts/obsidian/pages/quotedLine');
+    expect(readQuotedLine('- a [[n#^x|d]] %%ab12%%junk')).toBeUndefined();
+    expect(isPluginLine('- Nov 25, 2026: a [[n#^x|↗]]')).toBe(true);
+    expect(isPluginLine('- Nov 25, 2026: a [[n#^x|↗]] %%ab12%%')).toBe(true);
+    expect(isPluginLine('x - Nov 25: a [[n#^x|↗]]')).toBe(false);
+    expect(isPluginLine('- a [[n#^x|↗]] trailing')).toBe(false);
+  });
+});
+
+describe('more line shapes', () => {
+  it('splits marks and links however they are spaced', () => {
+    expect(partsOf('a[[B]]').tail).toBe('[[B]]');
+    expect(partsOf('-  [ ] two spaces').head).toBe('-  [ ] ');
+    expect(partsOf('-   item').head).toBe('-   ');
+    expect(partsOf('-  [ ]  x [[A]]').words).toBe('x');
+  });
+
+  it('reads rules, quotes, callouts, tasks and closing hashes as Obsidian does', () => {
+    const markdown = ['***', ' - - -', '   >quoted', '> [!note]+ Title here', '- [x]', '- [ ]tight', '1)', '## Title ##', 'after'].join('\n');
+    const blocks = readBlocks(markdown);
+    expect(blocks.map((block) => [block.kind, block.content, block.heading])).toEqual([
+      ['paragraph', 'quoted', undefined],
+      ['paragraph', 'Title here', undefined],
+      ['task', '', undefined],
+      ['list item', '[ ]tight', undefined],
+      ['list item', '', undefined],
+      ['paragraph', 'after', 'Title'],
+    ]);
+  });
+});

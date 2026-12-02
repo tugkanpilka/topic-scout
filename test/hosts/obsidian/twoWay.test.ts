@@ -398,3 +398,41 @@ describe('what must never happen', () => {
     expect(quotes(w)[0]).toContain('- Ayşe aradı iki kez. [[');
   });
 });
+
+describe('the vault as it really looks', () => {
+  it('never writes into a non-markdown file in the topic folder, nor lists a section of a section', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n', undefined, {
+      extra: {
+        'Topics/photo.png': 'PNG',
+        'Topics/Ayşe/Fiyat.md': FRONT,
+        'Topics/Ayşe/Fiyat/Liste.md': FRONT,
+        'Lists.md': 'Liste hazır. [[Liste]]\n',
+      },
+    });
+
+    expect(text(w, 'Topics/photo.png')).toBe('PNG');
+    expect(text(w, PAGE)).not.toContain('Liste hazır');
+    expect(text(w, 'Topics/Ayşe/Fiyat.md')).toContain('### Liste\n- Liste hazır. [[');
+  });
+
+  it('writes into the right one of several open notes, at the end of an indented line, once per paragraph', async () => {
+    const w = world('  - Ayşe aradı. [[Ayşe]]  \n\nAyşe yazdı. [[Ayşe]]\nAyşe sildi. [[Ayşe]]\n\nson\n', undefined, {
+      extra: { 'Other.md': 'Başka not.\n' },
+    });
+    w.openEditor('Other.md').cursorLine = 0;
+    w.openEditor(NOTE).cursorLine = 5;
+    w.keeper.refreshAll();
+    await settle();
+
+    const lines = text(w, NOTE).split('\n');
+    expect(lines[0]).toMatch(/^ {2}- Ayşe aradı\. \[\[Ayşe\]\] \^ts-[0-9a-f]+ {2}$/);
+    expect(lines[2]).toBe('Ayşe yazdı. [[Ayşe]]');
+    expect(lines[3]).toMatch(/^Ayşe sildi\. \[\[Ayşe\]\] \^ts-[0-9a-f]+$/);
+    expect(text(w, NOTE).match(/\^ts-/g)).toHaveLength(2);
+
+    editQuote(w, '- Ayşe yazdı. [[', '- Ayşe yine yazdı. [[');
+    await settle();
+    expect(text(w, NOTE).split('\n')[2]).toBe('Ayşe yine yazdı. [[Ayşe]]');
+    expect(text(w, 'Other.md')).toBe('Başka not.\n');
+  });
+});
