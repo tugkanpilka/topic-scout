@@ -1,0 +1,7 @@
+{
+  "name": "A reply without its lists leaves every note unfiled",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer" }],
+  "notes": [{ "id": "n1", "text": "日曜日にアイシェと会う。" }],
+  "reply": {},
+  "expected": { "placements": { "n1": [] }, "newTopics": [] }
+}

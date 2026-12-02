@@ -1,0 +1,19 @@
+{
+  "name": "A new section under a new section under an existing page keeps the whole chain",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer" }],
+  "notes": [{ "id": "n1", "text": "Ayşe: January plan starts on the 6th." }],
+  "reply": {
+    "new_entries": [
+      { "ref": "new1", "title": "Pricing", "parent": "t1", "description": "Prices agreed with Ayşe" },
+      { "ref": "new2", "title": "  January   plan ", "parent": "new1", "description": "The plan for January" }
+    ],
+    "placements": [{ "note": "n1", "entries": ["new2"] }]
+  },
+  "expected": {
+    "placements": { "n1": ["new2"] },
+    "newTopics": [
+      { "ref": "new1", "title": "Pricing", "description": "Prices agreed with Ayşe", "parent": "ayse" },
+      { "ref": "new2", "title": "January plan", "description": "The plan for January", "parent": "new1" }
+    ]
+  }
+}

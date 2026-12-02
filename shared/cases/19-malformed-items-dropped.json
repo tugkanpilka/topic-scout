@@ -1,0 +1,10 @@
+{
+  "name": "Items that are not objects, and entries without a ref or a title, are dropped",
+  "topics": [],
+  "notes": [{ "id": "n1", "text": "مرحبا، اجتماع الغد في العاشرة." }],
+  "reply": {
+    "new_entries": ["oops", { "ref": "new1", "title": "   ", "parent": "" }, { "ref": "", "title": "Meeting" }],
+    "placements": ["junk", { "note": "n1", "entries": ["new1"] }]
+  },
+  "expected": { "placements": { "n1": [] }, "newTopics": [] }
+}

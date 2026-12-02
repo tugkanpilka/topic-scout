@@ -1,0 +1,16 @@
+{
+  "name": "A note can only continue one before it; a later one is ignored",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer" }],
+  "notes": [
+    { "id": "n1", "text": "Agreed." },
+    { "id": "n2", "text": "Ayşe called." }
+  ],
+  "reply": {
+    "new_entries": [],
+    "placements": [
+      { "note": "n1", "entries": [], "continues": "n2" },
+      { "note": "n2", "entries": ["t1"] }
+    ]
+  },
+  "expected": { "placements": { "n1": [], "n2": ["ayse"] }, "newTopics": [] }
+}

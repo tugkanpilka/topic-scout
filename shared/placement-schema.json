@@ -1,0 +1,64 @@
+{
+  "type": "object",
+  "properties": {
+    "new_entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "A short ref like new1."
+          },
+          "title": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string",
+            "description": "Id of the existing entry (like t4) or ref of the new entry it goes under; empty for a new top-level page."
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "parent",
+          "description"
+        ]
+      }
+    },
+    "placements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Just the note's id, like n3."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of existing entries (like t4) and refs of new entries (like new1); empty when the note stays unfiled."
+          },
+          "continues": {
+            "type": "string",
+            "description": "Id of the earlier note this one continues (like n2); left out when it makes sense on its own."
+          }
+        },
+        "required": [
+          "note",
+          "entries"
+        ]
+      }
+    }
+  },
+  "required": [
+    "new_entries",
+    "placements"
+  ]
+}

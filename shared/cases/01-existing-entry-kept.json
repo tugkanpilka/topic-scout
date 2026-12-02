@@ -1,0 +1,7 @@
+{
+  "name": "A note filed under an existing entry keeps it",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer, price talks" }],
+  "notes": [{ "id": "n1", "text": "Ayşe ile fiyatları konuştuk." }],
+  "reply": { "new_entries": [], "placements": [{ "note": "n1", "entries": ["t1"] }] },
+  "expected": { "placements": { "n1": ["ayse"] }, "newTopics": [] }
+}

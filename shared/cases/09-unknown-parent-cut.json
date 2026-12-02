@@ -1,0 +1,13 @@
+{
+  "name": "A new entry under an unknown parent becomes a top-level page",
+  "topics": [],
+  "notes": [{ "id": "n1", "text": "Bought running shoes." }],
+  "reply": {
+    "new_entries": [{ "ref": "new1", "title": "Running", "parent": "t9", "description": "Training" }],
+    "placements": [{ "note": "n1", "entries": ["new1"] }]
+  },
+  "expected": {
+    "placements": { "n1": ["new1"] },
+    "newTopics": [{ "ref": "new1", "title": "Running", "description": "Training", "parent": null }]
+  }
+}

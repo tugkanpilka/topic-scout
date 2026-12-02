@@ -1,0 +1,13 @@
+{
+  "name": "Notes and entries the model was never shown are dropped",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer" }],
+  "notes": [{ "id": "n1", "text": "Called Ayşe about the invoice." }],
+  "reply": {
+    "new_entries": [],
+    "placements": [
+      { "note": "n1", "entries": ["t1", "t9", "new7"] },
+      { "note": "n5", "entries": ["t1"] }
+    ]
+  },
+  "expected": { "placements": { "n1": ["ayse"] }, "newTopics": [] }
+}

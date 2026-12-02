@@ -1,0 +1,10 @@
+{
+  "name": "A note or entry echoed with its text is still read by its id",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer" }],
+  "notes": [{ "id": "n1", "text": "Ayşe ile fiyatları konuştuk." }],
+  "reply": {
+    "new_entries": [],
+    "placements": [{ "note": "[n1] (paragraph) Ayşe ile fiyatları konuştuk.", "entries": ["[t1] Ayşe"] }]
+  },
+  "expected": { "placements": { "n1": ["ayse"] }, "newTopics": [] }
+}

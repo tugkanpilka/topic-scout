@@ -1,0 +1,13 @@
+{
+  "name": "The dotless ı stays its own letter: Ilık and ılık are different names",
+  "topics": [{ "id": "ilik", "name": "Ilık", "description": "A cafe" }],
+  "notes": [{ "id": "n1", "text": "Su ılık olmalı." }],
+  "reply": {
+    "new_entries": [{ "ref": "new1", "title": "ılık", "parent": "", "description": "Water temperature" }],
+    "placements": [{ "note": "n1", "entries": ["new1"] }]
+  },
+  "expected": {
+    "placements": { "n1": ["new1"] },
+    "newTopics": [{ "ref": "new1", "title": "ılık", "description": "Water temperature", "parent": null }]
+  }
+}

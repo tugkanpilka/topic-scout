@@ -1,0 +1,10 @@
+{
+  "name": "The Turkish capital İ reads as a plain i, so İstanbul and istanbul are one name",
+  "topics": [{ "id": "ist", "name": "İstanbul", "description": "The city" }],
+  "notes": [{ "id": "n1", "text": "istanbul'a cuma gidiyorum." }],
+  "reply": {
+    "new_entries": [{ "ref": "new1", "title": "istanbul", "parent": "", "description": "City" }],
+    "placements": [{ "note": "n1", "entries": ["new1"] }]
+  },
+  "expected": { "placements": { "n1": ["ist"] }, "newTopics": [] }
+}

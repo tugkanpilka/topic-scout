@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": 400,
+    "message": "* GenerateContentRequest.generation_config.response_json_schema: unsupported keyword.",
+    "status": "INVALID_ARGUMENT"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "A continuing note keeps an entry of its own beside the earlier note's",
+  "topics": [
+    { "id": "ayse", "name": "Ayşe", "description": "Customer" },
+    { "id": "jan", "name": "Ocak", "description": "January planning" }
+  ],
+  "notes": [
+    { "id": "n1", "text": "Talked prices with Ayşe." },
+    { "id": "n2", "text": "Agreed, we start in Ocak." }
+  ],
+  "reply": {
+    "new_entries": [],
+    "placements": [
+      { "note": "n1", "entries": ["t1"] },
+      { "note": "n2", "entries": ["t2"], "continues": "n1" }
+    ]
+  },
+  "expected": { "placements": { "n1": ["ayse"], "n2": ["ayse", "jan"] }, "newTopics": [] }
+}

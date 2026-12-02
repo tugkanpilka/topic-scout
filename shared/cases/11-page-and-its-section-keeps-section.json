@@ -1,0 +1,10 @@
+{
+  "name": "A note filed under a page and one of its sections keeps only the section",
+  "topics": [
+    { "id": "run", "name": "Koşu", "description": "Running" },
+    { "id": "race", "name": "Maraton", "description": "A race", "parent": "run" }
+  ],
+  "notes": [{ "id": "n1", "text": "Marathon registration opens Monday." }],
+  "reply": { "new_entries": [], "placements": [{ "note": "n1", "entries": ["t1", "t2"] }] },
+  "expected": { "placements": { "n1": ["race"] }, "newTopics": [] }
+}

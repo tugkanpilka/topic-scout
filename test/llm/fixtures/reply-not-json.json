@@ -1,0 +1,10 @@
+{
+  "candidates": [
+    {
+      "content": { "parts": [{ "text": "Sure! Here are the placements: n1 goes under t1." }], "role": "model" },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "modelVersion": "gemini-3.5-flash-lite"
+}

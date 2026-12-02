@@ -1,0 +1,14 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [{ "text": "{\"new_entries\": [], \"placements\": [{\"note\": \"n1\", \"entries\": [\"t1\", \"t1\", \"t1\"" }],
+        "role": "model"
+      },
+      "finishReason": "MAX_TOKENS",
+      "index": 0
+    }
+  ],
+  "usageMetadata": { "promptTokenCount": 912, "candidatesTokenCount": 16384, "totalTokenCount": 17296 },
+  "modelVersion": "gemini-3.5-flash-lite"
+}

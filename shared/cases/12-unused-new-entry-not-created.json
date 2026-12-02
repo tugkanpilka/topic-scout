@@ -1,0 +1,10 @@
+{
+  "name": "A new entry no note ends up in is never created",
+  "topics": [],
+  "notes": [{ "id": "n1", "text": "Buy milk." }],
+  "reply": {
+    "new_entries": [{ "ref": "new1", "title": "Groceries", "parent": "", "description": "Shopping" }],
+    "placements": [{ "note": "n1", "entries": [] }]
+  },
+  "expected": { "placements": { "n1": [] }, "newTopics": [] }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Two new entries under each other: the first one's parent link is cut",
+  "topics": [],
+  "notes": [{ "id": "n1", "text": "Maraton için haftada 40 km." }],
+  "reply": {
+    "new_entries": [
+      { "ref": "new1", "title": "Koşu", "parent": "new2", "description": "Running" },
+      { "ref": "new2", "title": "Maraton", "parent": "new1", "description": "A race" }
+    ],
+    "placements": [{ "note": "n1", "entries": ["new2"] }]
+  },
+  "expected": {
+    "placements": { "n1": ["new2"] },
+    "newTopics": [
+      { "ref": "new1", "title": "Koşu", "description": "Running", "parent": null },
+      { "ref": "new2", "title": "Maraton", "description": "A race", "parent": "new1" }
+    ]
+  }
+}

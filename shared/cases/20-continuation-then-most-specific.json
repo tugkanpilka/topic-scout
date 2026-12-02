@@ -1,0 +1,19 @@
+{
+  "name": "A continuing note that also names the earlier note's page keeps only the section",
+  "topics": [
+    { "id": "run", "name": "Koşu", "description": "Running" },
+    { "id": "race", "name": "Maraton", "description": "A race", "parent": "run" }
+  ],
+  "notes": [
+    { "id": "n1", "text": "Signed up for the marathon." },
+    { "id": "n2", "text": "Training starts with easy running." }
+  ],
+  "reply": {
+    "new_entries": [],
+    "placements": [
+      { "note": "n1", "entries": ["t2"] },
+      { "note": "n2", "entries": ["t1"], "continues": "n1" }
+    ]
+  },
+  "expected": { "placements": { "n1": ["race"], "n2": ["race"] }, "newTopics": [] }
+}

@@ -1,0 +1,24 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          { "text": "The note names Ayşe, who has an entry: t1.", "thought": true },
+          { "text": "{\"new_entries\": [], \"placements\": " },
+          { "text": "[{\"note\": \"n1\", \"entries\": [\"t1\"]}]}" }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 912,
+    "candidatesTokenCount": 24,
+    "thoughtsTokenCount": 133,
+    "totalTokenCount": 1069
+  },
+  "modelVersion": "gemini-3.5-flash-lite",
+  "responseId": "kD1lZ8-ZJpGq1MkP4c2W0QQ"
+}

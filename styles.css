@@ -1,0 +1,77 @@
+/*
+ * "Maybe: Link to Ayşe" under a line, the way the suggestion is drawn:
+ * grey and small, the action a little bolder in the accent colour. It stands
+ * right under the words and opens a menu when pressed. Obsidian's own
+ * variables only, so every theme dresses it.
+ */
+.topic-scout-maybe {
+  display: block;
+  margin: 0 0 var(--size-4-1);
+  font-size: var(--font-ui-smaller);
+  line-height: var(--line-height-tight);
+  color: var(--text-faint);
+  user-select: none;
+}
+
+.topic-scout-maybe button {
+  /* Inline, not Obsidian's flex button: a flex box drops the space after "Maybe:". */
+  display: inline;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  height: auto;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.topic-scout-maybe button b {
+  font-weight: var(--font-semibold);
+  color: var(--text-accent);
+}
+
+.topic-scout-maybe button:hover {
+  color: var(--text-muted);
+  background: none;
+}
+
+.topic-scout-maybe button:hover b {
+  color: var(--text-accent-hover);
+}
+
+.topic-scout-maybe button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+/* The status bar item: empty while idle, so it takes no room. */
+.topic-scout-status:empty {
+  display: none;
+}
+
+.topic-scout-status.topic-scout-status-error {
+  color: var(--text-warning);
+}
+
+/* The last run, as plain text the person can copy into a report. */
+.topic-scout-last-run {
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--size-4-2);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.topic-scout-last-run-note {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}

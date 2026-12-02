@@ -1,0 +1,10 @@
+{
+  "name": "A new entry named like a former name goes to the entry that name was merged into",
+  "topics": [{ "id": "prices", "name": "Fiyatlar", "description": "Price list", "formerNames": ["Ücretler"] }],
+  "notes": [{ "id": "n1", "text": "Ücretler ocakta artıyor." }],
+  "reply": {
+    "new_entries": [{ "ref": "new1", "title": "ücretler", "parent": "", "description": "Fees" }],
+    "placements": [{ "note": "n1", "entries": ["new1"] }]
+  },
+  "expected": { "placements": { "n1": ["prices"] }, "newTopics": [] }
+}

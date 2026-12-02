@@ -1,0 +1,17 @@
+{
+  "name": "A repeated ref keeps its first entry, and a ref that is an existing id is ignored",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer" }],
+  "notes": [{ "id": "n1", "text": "Kyoto ryokan list." }],
+  "reply": {
+    "new_entries": [
+      { "ref": "new1", "title": "Kyoto", "parent": "", "description": "City in Japan" },
+      { "ref": "new1", "title": "Osaka", "parent": "", "description": "Another city" },
+      { "ref": "t1", "title": "Ryokan", "parent": "", "description": "Inns" }
+    ],
+    "placements": [{ "note": "n1", "entries": ["new1"] }]
+  },
+  "expected": {
+    "placements": { "n1": ["new1"] },
+    "newTopics": [{ "ref": "new1", "title": "Kyoto", "description": "City in Japan", "parent": null }]
+  }
+}

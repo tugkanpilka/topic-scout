@@ -1,0 +1,16 @@
+{
+  "name": "A note that continues an earlier one goes where that one goes",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer, price talks" }],
+  "notes": [
+    { "id": "n1", "text": "Ayşe ile fiyatları konuştuk.", "topicIds": ["ayse"] },
+    { "id": "n2", "text": "Anlaştık, ocakta başlıyoruz." }
+  ],
+  "reply": {
+    "new_entries": [],
+    "placements": [
+      { "note": "n1", "entries": ["t1"] },
+      { "note": "n2", "entries": [], "continues": "n1" }
+    ]
+  },
+  "expected": { "placements": { "n1": ["ayse"], "n2": ["ayse"] }, "newTopics": [] }
+}

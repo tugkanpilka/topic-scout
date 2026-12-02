@@ -1,0 +1,10 @@
+{
+  "name": "A new entry named like an existing one, case and spaces aside, becomes that one",
+  "topics": [{ "id": "ayse", "name": "Ayşe", "description": "Customer" }],
+  "notes": [{ "id": "n1", "text": "Ayşe wants the January plan." }],
+  "reply": {
+    "new_entries": [{ "ref": "new1", "title": "  AYŞE ", "parent": "", "description": "A customer" }],
+    "placements": [{ "note": "n1", "entries": ["new1"] }]
+  },
+  "expected": { "placements": { "n1": ["ayse"] }, "newTopics": [] }
+}
