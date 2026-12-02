@@ -5,6 +5,8 @@
  * plain text out; the page around the part is never touched.
  */
 
+import { isPluginLine, quotedLine } from './quotedLine';
+
 /** One linked paragraph. */
 export interface NoteRef {
   /** The note's path without `.md`, as an embed names it. */
@@ -16,6 +18,8 @@ export interface NoteRef {
   line: number;
   /** Its words, as the model reads them. */
   text: string;
+  /** Its words as written, links inside them kept: what the page quotes and lets the person edit. */
+  words: string;
   /** The note's id within its file (the fingerprint of its words), to find its line again. */
   textKey: string;
 }
@@ -38,12 +42,13 @@ function byDay(a: NoteRef, b: NoteRef): number {
 }
 
 /**
- * The paragraph's words, quoted, and a link to it. A quote, not an embed:
- * lines written one under the other form one Obsidian block, and an embed
- * would show the whole block instead of the one line about this topic.
+ * The paragraph's words, quoted, a link to it, and the key that ties the
+ * quote to its source (see `quotedLine.ts`). A quote, not an embed: lines
+ * written one under the other form one Obsidian block, and an embed would
+ * show the whole block instead of the one line about this topic.
  */
 function noteLine(note: NoteRef, formatDay: (day: Date) => string): string {
-  return `- ${formatDay(note.day)}: ${note.text} [[${note.linkPath}#^${note.blockId}|↗]]`;
+  return quotedLine(formatDay(note.day), note.words, `${note.linkPath}#^${note.blockId}`, note.textKey);
 }
 
 function groupLines(group: NoteGroup, formatDay: (day: Date) => string): string[] {
@@ -62,7 +67,30 @@ export function notesBody(groups: NoteGroup[], formatDay: (day: Date) => string)
  * text stays below it.
  */
 export function withNotesSection(page: string, body: string, heading: string): string {
-  return withMarkedPart(page, 'notes', body, heading);
+  const written = withMarkedPart(page, 'notes', body, heading);
+  const own = ownLinesIn(markedPart(page, 'notes'));
+  return own.length === 0 ? written : afterPart(written, 'notes', own);
+}
+
+/** The inside of a marked part, or '' when the page has none. */
+export function markedPart(page: string, part: PagePart): string {
+  const from = page.indexOf(start(part));
+  const to = page.indexOf(end(part));
+  return from >= 0 && to > from ? page.slice(from + start(part).length, to) : '';
+}
+
+/**
+ * Lines the person wrote inside the "Notes" part: not a quote, not a section
+ * heading, not blank. They are kept, moved just below the part, so a refresh
+ * never loses them.
+ */
+function ownLinesIn(part: string): string[] {
+  return part.split('\n').filter((line) => line.trim() !== '' && !isPluginLine(line) && !/^#{3}\s/.test(line));
+}
+
+function afterPart(page: string, part: PagePart, lines: string[]): string {
+  const cut = page.indexOf(end(part)) + end(part).length;
+  return `${page.slice(0, cut)}\n${lines.join('\n')}${page.slice(cut)}`;
 }
 
 /**

@@ -2,6 +2,7 @@ import type { App, Plugin, TAbstractFile } from 'obsidian';
 import { TFile, TFolder, Vault } from 'obsidian';
 
 import type { LinkedNotes } from './linkedNotes';
+import type { PageWrites } from './pageWrites';
 import type { NoteGroup } from './notesSection';
 import { notesBody, withNotesSection } from './notesSection';
 
@@ -17,7 +18,11 @@ export interface NotesKeeperParts {
   enabled: () => boolean;
   heading: string;
   formatDay: (day: Date) => string;
+  writes: PageWrites;
 }
+
+/** A page the person changed this recently is left alone for now; its refresh waits. */
+export const PERSON_QUIET_MS = 4000;
 
 /**
  * Keeps the "Notes" part of each topic page up to date. It listens to
@@ -88,11 +93,25 @@ export class NotesKeeper {
   /** Writes the page's "Notes" part when it differs from what is there. */
   private async refresh(topicPath: string): Promise<void> {
     const page = this.parts.app.vault.getAbstractFileByPath(topicPath);
-    if (!(page instanceof TFile)) return;
+    if (!(page instanceof TFile) || this.waitForPerson(topicPath)) return;
     const body = notesBody(await this.groupsOf(page), this.parts.formatDay);
     const current = await this.parts.app.vault.cachedRead(page);
     const next = withNotesSection(current, body, this.parts.heading);
-    if (next !== current) await this.parts.app.vault.process(page, (text) => withNotesSection(text, body, this.parts.heading));
+    if (next === current) return;
+    await this.parts.app.vault.process(page, (text) => this.ownWrite(page.path, withNotesSection(text, body, this.parts.heading)));
+  }
+
+  /** True (and the refresh rescheduled) while the person is still changing the page. */
+  private waitForPerson(topicPath: string): boolean {
+    if (!this.parts.writes.editedWithin(topicPath, PERSON_QUIET_MS)) return false;
+    this.schedule(topicPath);
+    return true;
+  }
+
+  /** Notes what the plugin is writing, so the write is not taken for the person's edit. */
+  private ownWrite(path: string, content: string): string {
+    this.parts.writes.markOwn(path, content);
+    return content;
   }
 
   /** The page's own notes, then one group per section page (`Topics/Ayşe/Fiyat.md`). */

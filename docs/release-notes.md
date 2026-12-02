@@ -1,1 +1,3 @@
-- A small code cleanup the community review asked for. Same features as 0.2.0.
+- Two-way Notes: edit a quoted line on a topic page and the line in your note changes too (its list marker, links and block id stay). Edits in your note still update the page. If both change at once, the note wins.
+- Lines you add inside a topic page's Notes part are kept, just below it.
+- The page is not rewritten while you are still editing it.

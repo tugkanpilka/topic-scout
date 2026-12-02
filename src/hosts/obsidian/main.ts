@@ -28,6 +28,8 @@ import { ObsidianWorkspace } from './workspace/obsidianWorkspace';
 import { isTopicPath } from './workspace/topicFiles';
 import { LinkedNotes } from './pages/linkedNotes';
 import { NotesKeeper } from './pages/notesKeeper';
+import { BackSync } from './pages/backSync';
+import { PageWrites } from './pages/pageWrites';
 import { ObsidianPageStore } from './pages/obsidianPageStore';
 import { PageEditFlow } from './pageEditFlow';
 import { PageEditor } from '../../app/pageEditor';
@@ -46,6 +48,7 @@ export default class TopicScoutPlugin extends Plugin {
   );
 
   private keeper: NotesKeeper | undefined;
+  private readonly pageWrites = new PageWrites();
   private status: Status | undefined;
   private readonly workspace = new ObsidianWorkspace(this.app, () => this.choices.topicFolder);
 
@@ -63,9 +66,12 @@ export default class TopicScoutPlugin extends Plugin {
     this.startNotesKeeper();
   }
 
+  /** Both directions of the "Notes" part: notes to pages, and edits on a page back to its notes. */
   private startNotesKeeper(): void {
     this.keeper = this.notesKeeper();
     this.keeper.start(this);
+    const isTopicPage = (path: string) => isTopicPath(path, this.choices.topicFolder);
+    new BackSync({ app: this.app, isTopicPage, writes: this.pageWrites }).start(this);
   }
 
   /** Keeps the "Notes" part of every topic page up to date. */
@@ -80,6 +86,7 @@ export default class TopicScoutPlugin extends Plugin {
       enabled: () => this.choices.gatherNotes,
       heading: this.strings.notesHeading,
       formatDay: (day) => dayFormat.format(day),
+      writes: this.pageWrites,
     });
   }
 
