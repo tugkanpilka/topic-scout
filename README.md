@@ -60,9 +60,9 @@ on desktop only for now.
 ## Development
 
 ```bash
-yarn install
-yarn verify          # types, lint, tests, quality ratchet
-yarn build           # writes main.js
+npm install
+npm run verify       # types, lint, tests
+npm run build        # writes main.js
 sh scripts/install-to-vault.sh test-vault
 ```
 

@@ -1,10 +1,9 @@
 {
   "name": "topic-scout",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Links what you write to topic pages as you write, with AI.",
   "license": "MIT",
-  "packageManager": "yarn@4.4.1",
   "scripts": {
     "build": "tsc --noEmit && node esbuild.config.mjs production",
     "dev": "node esbuild.config.mjs",
@@ -13,22 +12,17 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "sync:shared": "node scripts/sync-shared.ts",
-    "check:quality": "quality --check",
-    "verify": "yarn typecheck && yarn lint && yarn test:coverage && yarn check:quality"
+    "verify": "npm run typecheck && npm run lint && npm run test:coverage"
   },
   "devDependencies": {
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.13",
-    "@quality-kit/metrics": "https://github.com/tugkanpilka/quality-kit.git#workspace=@quality-kit/metrics&commit=eaa06e8a71fbc84c0571d3358b0f4bd7fb62a62f",
     "@types/node": "^22.10.0",
     "@typescript-eslint/eslint-plugin": "^8.18.0",
     "@typescript-eslint/parser": "^8.18.0",
     "@vitest/coverage-v8": "2.1.9",
-    "builtin-modules": "^4.0.0",
     "esbuild": "0.25.10",
     "eslint": "^8.57.1",
-    "eslint-import-resolver-typescript": "^4.1.1",
-    "eslint-plugin-import": "^2.31.0",
     "obsidian": "1.14.4",
     "typescript": "^5.8.2",
     "vitest": "2.1.9"

@@ -103,8 +103,7 @@ class MaybeWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
-    const caption = document.createElement('div');
-    caption.className = 'topic-scout-maybe';
+    const caption = createDiv({ cls: 'topic-scout-maybe' });
     caption.append(this.button(view));
     return caption;
   }
@@ -114,21 +113,13 @@ class MaybeWidget extends WidgetType {
   }
 
   private button(view: EditorView): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('aria-haspopup', 'menu');
-    button.append(this.maybe, boldText(this.item.label));
+    const button = createEl('button', { type: 'button', attr: { 'aria-haspopup': 'menu' } });
+    button.append(this.maybe, createEl('b', { text: this.item.label }));
     // A press must neither move the caret nor take the editor's focus.
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', (event) => this.onPress(view, this.item.suggestion, event));
     return button;
   }
-}
-
-function boldText(text: string): HTMLElement {
-  const bold = document.createElement('b');
-  bold.textContent = text;
-  return bold;
 }
 
 function decorationsOf(items: ShownSuggestion[], maybe: string, onPress: PressHandler): DecorationSet {

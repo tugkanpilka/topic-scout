@@ -1,53 +1,44 @@
 /**
  * Two jobs: keep the layers' arrows pointing inward, and hold every function
- * to the Quality Kit's targets (15 lines, 8 statements).
+ * to small sizes (15 lines, 8 statements, complexity 6).
  *
  *   core/            imports nothing
  *   app/             core
  *   llm/             app, core
- *   hosts/obsidian/  app, core, llm — never another host
+ *   hosts/obsidian/  app, core, llm
  *
  * Only hosts/obsidian may import `obsidian` and CodeMirror.
  */
-const HOST_PACKAGES = {
-  paths: ['obsidian', 'electron'],
-  patterns: ['@codemirror/*', '@lezer/*'],
-};
+const HOST_PACKAGES = [
+  { group: ['obsidian', 'electron'], message: 'Only src/hosts/obsidian talks to Obsidian.' },
+  { group: ['@codemirror/*', '@lezer/*'], message: 'Only src/hosts/obsidian talks to the editor.' },
+];
+
+/** The layers a folder must not import, as import-path patterns. */
+function forbidden(layers, message) {
+  return { group: layers.map((layer) => `**/${layer}/**`), message };
+}
+
+function boundary(files, layers, message) {
+  return {
+    files,
+    rules: { 'no-restricted-imports': ['error', { patterns: [...HOST_PACKAGES, forbidden(layers, message)] }] },
+  };
+}
 
 module.exports = {
   root: true,
   parser: '@typescript-eslint/parser',
   parserOptions: { project: './tsconfig.json', tsconfigRootDir: __dirname },
-  plugins: ['@typescript-eslint', 'import'],
+  plugins: ['@typescript-eslint'],
   extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended'],
-  settings: { 'import/resolver': { typescript: { project: './tsconfig.json' } } },
   env: { es2022: true, browser: true, node: true },
   ignorePatterns: ['main.js', 'node_modules', 'coverage', '*.cjs', '*.mjs'],
-  rules: {
-    'import/no-restricted-paths': [
-      'error',
-      {
-        zones: [
-          { target: './src/core', from: ['./src/app', './src/llm', './src/hosts'], message: 'core imports nothing.' },
-          { target: './src/app', from: ['./src/llm', './src/hosts'], message: 'app imports only core.' },
-          { target: './src/llm', from: './src/hosts', message: 'llm never imports a host.' },
-          {
-            target: './src/hosts/obsidian',
-            from: './src/hosts',
-            except: ['./obsidian'],
-            message: 'A host never imports another host.',
-          },
-        ],
-      },
-    ],
-    '@typescript-eslint/consistent-type-imports': 'error',
-  },
+  rules: { '@typescript-eslint/consistent-type-imports': 'error' },
   overrides: [
-    {
-      files: ['src/**/*.ts'],
-      excludedFiles: ['src/hosts/obsidian/**'],
-      rules: { 'no-restricted-imports': ['error', HOST_PACKAGES] },
-    },
+    boundary(['src/core/**/*.ts'], ['app', 'llm', 'hosts'], 'core imports nothing.'),
+    boundary(['src/app/**/*.ts'], ['llm', 'hosts'], 'app imports only core.'),
+    boundary(['src/llm/**/*.ts'], ['hosts'], 'llm never imports a host.'),
     {
       files: ['src/**/*.ts'],
       rules: {

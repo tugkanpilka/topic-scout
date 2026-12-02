@@ -1,9 +1,6 @@
 node_modules/
 main.js
 coverage/
-.yarn/*
-!.yarn/patches
-.pnp.*
 test-vault/.obsidian/plugins/
 test-vault/.obsidian/workspace*.json
 .claude/

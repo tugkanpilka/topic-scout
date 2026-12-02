@@ -1,0 +1,3 @@
+- Topic pages are found by walking only the topic folder, never the whole vault.
+- The build and its files are attested, so their origin can be checked.
+- The project now installs with npm.

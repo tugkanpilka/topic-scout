@@ -4,7 +4,7 @@
 set -e
 vault="${1:-test-vault}"
 target="$vault/.obsidian/plugins/topic-scout"
-yarn build
+npm run build
 mkdir -p "$target"
 cp main.js manifest.json styles.css "$target/"
 echo "Installed into $target. Turn on Topic Scout under Settings → Community plugins."

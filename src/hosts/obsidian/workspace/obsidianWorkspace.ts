@@ -1,5 +1,5 @@
 import type { App, Editor } from 'obsidian';
-import { MarkdownView, TFile } from 'obsidian';
+import { MarkdownView, TFile, TFolder, Vault } from 'obsidian';
 
 import { WorkspaceError } from '../../../app/errors';
 import type { Workspace } from '../../../app/ports';
@@ -7,6 +7,7 @@ import type { Note, Topic } from '../../../core/model';
 
 import { lineOfNote, readBlocks, toNotes, withLinkAppended } from './paragraphs';
 import { isTopicPath, topicFileContent, topicPath, topicsFrom } from './topicFiles';
+import type { TopicFile } from './topicFiles';
 
 /**
  * `Workspace` in an Obsidian vault. A document's id is its path. The text
@@ -29,13 +30,19 @@ export class ObsidianWorkspace implements Workspace {
     return placed.map((entry) => entry.note);
   }
 
+  /** Only the topic folder is walked: the rest of the vault is never listed. */
   async listTopics(): Promise<Topic[]> {
-    const files = this.app.vault.getMarkdownFiles().map((file) => ({
-      path: file.path,
-      basename: file.basename,
-      frontmatter: this.app.metadataCache.getFileCache(file)?.frontmatter,
-    }));
+    const folder = this.app.vault.getAbstractFileByPath(this.topicFolder());
+    if (!(folder instanceof TFolder)) return [];
+    const files: TopicFile[] = [];
+    Vault.recurseChildren(folder, (child) => {
+      if (child instanceof TFile && child.extension === 'md') files.push(this.topicFileOf(child));
+    });
     return topicsFrom(files, this.topicFolder());
+  }
+
+  private topicFileOf(file: TFile): TopicFile {
+    return { path: file.path, basename: file.basename, frontmatter: this.app.metadataCache.getFileCache(file)?.frontmatter };
   }
 
   /** A page already at that path is reused, so a second "Link to" never makes a copy. */

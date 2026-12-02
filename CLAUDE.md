@@ -17,17 +17,18 @@ An Obsidian plugin that suggests a topic page for each paragraph as you write
 - Functions: at most 15 lines, 8 statements, complexity 6 (eslint fails above).
 - Errors crossing a port are `LlmError` / `WorkspaceError` only.
 - `shared/` (instruction, reply schema, golden cases) is copied from its
-  upstream source by `yarn sync:shared`; never edit it by hand.
+  upstream source by `npm run sync:shared`; never edit it by hand.
 - The plugin's name lives in `manifest.json` and `PLUGIN_NAME`; a test keeps them equal.
 
 ## Commands
 
-`yarn typecheck`, `yarn lint`, `yarn test`, `yarn build` (writes `main.js`),
-`yarn verify` (all of them plus the quality ratchet). Try it in the sample
+`npm run typecheck`, `npm run lint`, `npm test`, `npm run build` (writes
+`main.js`), `npm run verify` (all of them). Try it in the sample
 vault: `sh scripts/install-to-vault.sh test-vault`.
 
 ## Releasing
 
-Bump `version` in `manifest.json` and `package.json`, add the version to
-`versions.json`, build, then create a GitHub release whose tag is exactly the
-version (no `v`) with `main.js`, `manifest.json` and `styles.css` attached.
+Bump `version` in `manifest.json` and `package.json`, add it to
+`versions.json`, write `docs/release-notes.md`, commit, then push a tag that is
+exactly the version (no `v`). The Release workflow builds, attests and
+publishes `main.js`, `manifest.json` and `styles.css`.

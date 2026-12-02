@@ -1,7 +1,7 @@
 /**
  * Copies the shared placement files from the Backend, their one source, and
  * says what changed. Run it after the Backend's instruction, schema or golden
- * cases change: `yarn sync:shared [path/to/Backend]`.
+ * cases change: `npm run sync:shared -- [path/to/source]`.
  *
  * Never edit `shared/` by hand: the next sync would undo it, and the plugin
  * would quietly ask the model differently from its source.
