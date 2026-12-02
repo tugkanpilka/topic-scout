@@ -100,7 +100,7 @@ export class TopicScoutSettingTab extends PluginSettingTab {
     const text = typeof value === 'string' ? value.trim() : '';
     if (service && key.startsWith(KEY_PREFIX)) return { keySecrets: { ...settings.keySecrets, [service]: text } };
     if (service) return { models: { ...settings.models, [service]: text } };
-    return key === 'topicFolder' ? folderPatch(text) : ({ [key]: value } as Partial<PluginSettings>);
+    return key === 'topicFolder' ? folderPatch(text) : { [key]: value };
   }
 }
 
