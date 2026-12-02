@@ -21,8 +21,10 @@ page.
   paragraph.
 
 Each topic page keeps a **Notes** part: every paragraph linked to it, quoted,
-newest first, with a link back to where you wrote it. Your own text on the page
-stays as it is.
+newest first, with a link back to where you wrote it. It works both ways: edit
+a line on the topic page and the line where you wrote it changes too, and the
+other way round. If both change at once, the original line wins. Your own text
+on the page stays as it is, even lines you add inside the Notes part.
 
 On a topic page, **Edit this page** proposes new sections for notes about one
 sub-subject and a short summary whose sentences link to their notes. You see
