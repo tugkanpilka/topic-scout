@@ -9,6 +9,7 @@ import type { Suggestion } from '../../core/model';
 import { createLanguageModel } from '../../llm/modelChoice';
 import type { Provider } from '../../llm/modelChoice';
 import { maybeLines } from './editor/maybeLine';
+import { pageMarks } from './editor/pageMarks';
 import { openSuggestionMenu } from './editor/menu';
 import { pauseTrigger } from './editor/trigger';
 import { obsidianPost } from './http';
@@ -59,6 +60,7 @@ export default class TopicScoutPlugin extends Plugin {
     this.registerEditorExtension([
       pauseTrigger((file, view, lines) => runner.onPause(file, view, lines)),
       maybeLines(this.strings.maybe, (view, suggestion, event) => this.openMenu(runner, view, suggestion, event)),
+      pageMarks,
     ]);
     this.addCommands(runner);
     this.addEditPageCommand(this.pageEditFlow(this.status));

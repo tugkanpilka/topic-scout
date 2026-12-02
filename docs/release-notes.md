@@ -1,3 +1,2 @@
-Two fixes from a hands-on test:
-- A line written right under a linked one no longer shows the plugin's block id (`^ts-…`) as text. The two lines form one paragraph, and the id moves to its last line.
-- A note open in reading view is changed on disk, so the change is saved and shown. Before, it went into the hidden editor and was lost.
+Cleaner topic pages while you edit:
+- In Live Preview, the plugin's marks on a topic page (the lines around the Notes and Summary parts, the id at the end of each quote) are hidden, as in reading view. The line your cursor is on shows them. Source mode shows everything.
