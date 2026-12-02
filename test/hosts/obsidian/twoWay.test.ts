@@ -16,7 +16,7 @@ const PAGE = 'Topics/Ayşe.md';
 const NOTE = '2026-11-25.md';
 const FRONT = '---\ndescription: Customer\naliases: []\n---\n';
 
-type World = ReturnType<typeof fakeApp> & { keeper: NotesKeeper; backSync: BackSync };
+type World = ReturnType<typeof fakeApp> & { keeper: NotesKeeper; backSync: BackSync; notCarried: string[] };
 
 interface Options {
   extra?: Record<string, string>;
@@ -41,16 +41,18 @@ function world(note: string, page = FRONT, options: Options = {}): World {
     formatDay: (day) => `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`,
     writes,
   });
+  const notCarried: string[] = [];
   const backSync = new BackSync({
     app: app as unknown as App,
     isTopicPage,
     topicPages: () => keeper.topicPages(),
     writes,
     refreshLater: (path) => keeper.schedule(path),
+    notCarried: (words) => notCarried.push(words),
   });
   keeper.start(fakePlugin() as unknown as Plugin);
   backSync.start(fakePlugin() as unknown as Plugin);
-  return Object.assign(app, { keeper, backSync });
+  return Object.assign(app, { keeper, backSync, notCarried });
 }
 
 /** Lets every pending refresh and sync run, as minutes passing would. */
@@ -197,6 +199,28 @@ describe('the topic page to notes', () => {
     expect(new Set(ids).size).toBe(2);
     const targets = quotes(w).map((line) => /#\^(ts-[\w-]+)\|/.exec(line)?.[1]);
     expect(new Set(targets)).toEqual(new Set(ids));
+  });
+
+  it('keeps carrying a quote the person goes on changing before the page refreshes', async () => {
+    const w = await started('Ayşe indirim istedi. [[Ayşe]]\n');
+    editQuote(w, 'Ayşe indirim istedi.', 'Ayşe yüzde 10 indirim istedi.');
+    await vi.advanceTimersByTimeAsync(2000);
+    editQuote(w, 'yüzde 10 indirim', 'yüzde 15 indirim');
+    await settle();
+
+    expect(text(w, NOTE)).toMatch(/^Ayşe yüzde 15 indirim istedi\. \[\[Ayşe\]\]/);
+    expect(w.notCarried).toEqual([]);
+  });
+
+  it('tells the person when the note line changed at the same time, and keeps the note', async () => {
+    const w = await started('Ayşe indirim istedi. [[Ayşe]]\n');
+    editQuote(w, 'Ayşe indirim istedi.', 'Ayşe sayfada değişti.');
+    w.vault.edit(NOTE, (note) => note.replace('Ayşe indirim istedi.', 'Ayşe notta değişti.'));
+    await settle();
+
+    expect(text(w, NOTE)).toMatch(/^Ayşe notta değişti\./);
+    expect(w.notCarried).toEqual(['Ayşe sayfada değişti.']);
+    expect(quotes(w)[0]).toMatch(/^- Ayşe notta değişti\./);
   });
 
   it('never deletes in the source: a removed or emptied quote just comes back', async () => {

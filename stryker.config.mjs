@@ -20,7 +20,7 @@ export default {
   ],
   reporters: ['clear-text', 'progress', 'html'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
-  // 87.6% on 2026-12-02 (0.3.3); what survives is mostly equivalent regex variants in the line parser.
+  // 88.6% on 2026-12-02 (0.3.5); what survives is mostly equivalent regex variants in the line parser.
   thresholds: { high: 90, low: 85, break: 85 },
   concurrency: 4,
   coverageAnalysis: 'perTest',

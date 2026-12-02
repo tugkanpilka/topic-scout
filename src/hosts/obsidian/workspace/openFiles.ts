@@ -39,24 +39,34 @@ export async function changeFile(app: App, file: TFile, change: FileChange): Pro
   else await app.vault.process(file, change.inText);
 }
 
-/** Changes the note's line, found by its key. A line whose words changed meanwhile is left alone. */
-export function changeNoteLine(app: App, file: TFile, key: string, change: (line: string) => string): Promise<void> {
-  return changeFile(app, file, {
-    inEditor: (editor) => changeLineInEditor(editor, key, change),
-    inText: (text) => changeLineInText(text, key, change),
+/**
+ * Changes the note's line, found by its key. A line whose words changed
+ * meanwhile is left alone; the answer says whether the line was found.
+ */
+export async function changeNoteLine(app: App, file: TFile, key: string, change: (line: string) => string): Promise<boolean> {
+  let found = false;
+  const seen = (index: number | undefined) => (found = index !== undefined);
+  await changeFile(app, file, {
+    inEditor: (editor) => changeLineInEditor(editor, key, change, seen),
+    inText: (text) => changeLineInText(text, key, change, seen),
   });
+  return found;
 }
 
-function changeLineInText(text: string, key: string, change: (line: string) => string): string {
+type Seen = (index: number | undefined) => void;
+
+function changeLineInText(text: string, key: string, change: (line: string) => string, seen: Seen = () => undefined): string {
   const index = lineOfNote(text, key);
+  seen(index);
   if (index === undefined) return text;
   const lines = text.split('\n');
   lines[index] = change(lines[index] ?? '');
   return lines.join('\n');
 }
 
-function changeLineInEditor(editor: Editor, key: string, change: (line: string) => string): void {
+function changeLineInEditor(editor: Editor, key: string, change: (line: string) => string, seen: Seen = () => undefined): void {
   const index = lineOfNote(editor.getValue(), key);
+  seen(index);
   if (index === undefined) return;
   const old = editor.getLine(index);
   editor.replaceRange(change(old), { line: index, ch: 0 }, { line: index, ch: old.length });

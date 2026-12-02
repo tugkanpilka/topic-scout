@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import { Plugin, moment } from 'obsidian';
+import { Notice, Plugin, moment } from 'obsidian';
 import type { Editor, MarkdownFileInfo, MarkdownView } from 'obsidian';
 
 import type { LanguageModel } from '../../app/ports';
@@ -74,7 +74,7 @@ export default class TopicScoutPlugin extends Plugin {
     this.keeper = keeper;
     keeper.start(this);
     const isTopicPage = (path: string) => isTopicPath(path, this.choices.topicFolder);
-    const backSync = new BackSync({ app: this.app, isTopicPage, topicPages: () => keeper.topicPages(), writes: this.pageWrites, refreshLater: (path) => keeper.schedule(path) });
+    const backSync = new BackSync({ app: this.app, isTopicPage, topicPages: () => keeper.topicPages(), writes: this.pageWrites, refreshLater: (path) => keeper.schedule(path), notCarried: (words) => new Notice(this.strings.quoteNotCarried(words), 15000) });
     backSync.start(this);
     this.app.workspace.onLayoutReady(() => void backSync.syncAll().then(() => keeper.refreshAll()));
   }

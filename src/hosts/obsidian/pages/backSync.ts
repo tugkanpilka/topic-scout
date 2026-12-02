@@ -21,6 +21,8 @@ export interface BackSyncParts {
   writes: PageWrites;
   /** Brings the page back in line with its notes once the person stops: a removed quote returns. */
   refreshLater: (path: string) => void;
+  /** Tells the person a page edit was not written: its note line changed or went meanwhile. */
+  notCarried: (words: string) => void;
 }
 
 /**
@@ -29,8 +31,21 @@ export interface BackSyncParts {
  * words (its marks, links and block id stay). If the source line changed too
  * in the meantime, the source wins and the page is rewritten from it.
  */
+/** The key a line has once it holds these words: their fingerprint, with the copy number the quote had. */
+function keyOfWords(words: string, oldKey: string): string {
+  const copy = oldKey.split('#')[1];
+  const key = fingerprint(plainText(words));
+  return copy ? `${key}#${copy}` : key;
+}
+
 export class BackSync {
   private readonly timers = new Map<string, number>();
+  /**
+   * Per source path and the key a quote was written with: the key its line has
+   * after the last carry. Until the page is refreshed the quote keeps its old
+   * key, so a second edit of the same quote finds the line by this one.
+   */
+  private readonly carried = new Map<string, string>();
 
   constructor(private readonly parts: BackSyncParts) {}
 
@@ -66,11 +81,24 @@ export class BackSync {
     for (const quote of editedQuotes(markedPart(page, 'notes'), fingerprintOfWords)) await this.carryBack(quote);
   }
 
-  /** Writes the new words into the source line, found by the key the quote was written with. */
+  /**
+   * Writes the new words into the source line, found by the key the quote was
+   * written with (or the one an earlier carry gave it). The source wins: a line
+   * whose words changed meanwhile is left alone, and the person is told.
+   */
   private async carryBack(quote: QuotedLine): Promise<void> {
     const source = this.parts.app.vault.getAbstractFileByPath(sourcePathOf(quote.target));
-    if (!(source instanceof TFile)) return;
-    // The source wins: a line whose words changed meanwhile is left alone.
-    await changeNoteLine(this.parts.app, source, quote.key, (line) => withWords(line, quote.words));
+    const id = `${sourcePathOf(quote.target)}\n${quote.key}`;
+    const carried = source instanceof TFile && (await this.writeWords(source, [this.carried.get(id), quote.key], quote.words));
+    if (carried) this.carried.set(id, keyOfWords(quote.words, quote.key));
+    else this.parts.notCarried(quote.words);
+  }
+
+  /** The first key that still finds its line gets the words. */
+  private async writeWords(source: TFile, keys: (string | undefined)[], words: string): Promise<boolean> {
+    for (const key of keys) {
+      if (key && (await changeNoteLine(this.parts.app, source, key, (line) => withWords(line, words)))) return true;
+    }
+    return false;
   }
 }

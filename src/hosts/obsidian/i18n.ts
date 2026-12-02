@@ -37,6 +37,8 @@ export interface Strings {
   /** One sentence per error, shown on the status bar and in notices. */
   errors: Record<ErrorKind, string>;
   noKeyNotice: string;
+  /** A quote changed on a topic page whose note line changed or went meanwhile: the page edit is not written. */
+  quoteNotCarried: (words: string) => string;
   lastRun: LastRunStrings;
   pageEdit: PageEditStrings;
   editPageCommand: string;
@@ -126,6 +128,7 @@ const EN: Strings = {
   statusError: `${PLUGIN_NAME} ⚠`,
   errors: EN_ERRORS,
   noKeyNotice: `${PLUGIN_NAME} needs a key for the AI service you picked. Add one in its settings.`,
+  quoteNotCarried: (words) => `${PLUGIN_NAME}: the note line changed at the same time, so the note was kept. Your edit on the topic page was not saved: "${words}"`,
   editPageCommand: 'Edit this page: sections and summary',
   pageEdit: {
     title: (page) => `Edit ${page}`,
@@ -181,6 +184,7 @@ const TR: Strings = {
   statusError: `${PLUGIN_NAME} ⚠`,
   errors: TR_ERRORS,
   noKeyNotice: `Konu önerebilmek için seçtiğiniz yapay zekâ hizmetinin anahtarı gerekiyor. ${PLUGIN_NAME} ayarlarından ekleyin.`,
+  quoteNotCarried: (words) => `${PLUGIN_NAME}: nottaki satır aynı anda değişti, notunuz korundu. Konu sayfasındaki düzeltmeniz kaydedilmedi: "${words}"`,
   editPageCommand: 'Bu sayfayı düzenle: bölümler ve özet',
   pageEdit: {
     title: (page) => `${page} sayfasını düzenle`,
