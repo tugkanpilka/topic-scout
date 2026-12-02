@@ -1,4 +1,5 @@
 import type { PageSummary } from '../../../core/model';
+import { linkTargetOf } from '../workspace/relink';
 
 /** How a source link after a sentence reads: a small arrow to the note. */
 const SOURCE_LABEL = '↗';
@@ -13,6 +14,8 @@ export function summaryBody(summary: PageSummary): string {
     .join('\n\n');
 }
 
+/** One link per paragraph: lines of one paragraph share its link. */
 function sources(noteIds: string[]): string {
-  return noteIds.map((id) => `[[${id}|${SOURCE_LABEL}]]`).join(' ');
+  const targets = [...new Set(noteIds.map(linkTargetOf))];
+  return targets.map((target) => `[[${target}|${SOURCE_LABEL}]]`).join(' ');
 }

@@ -16,7 +16,7 @@ const noTopics = (): undefined => undefined;
 describe('readBlocks', () => {
   it('skips front matter, keeps line numbers counted from 0', () => {
     const blocks = readBlocks('---\ntitle: x\n---\nHello');
-    expect(blocks).toEqual([{ line: 3, kind: 'paragraph', content: 'Hello', links: [] }]);
+    expect(blocks).toEqual([{ line: 3, kind: 'paragraph', content: 'Hello', links: [], end: 3 }]);
   });
 
   it('reads a file whose first line is a rule but never closes as text', () => {
@@ -82,8 +82,20 @@ describe('readBlocks', () => {
 
   it('handles Windows line endings', () => {
     expect(readBlocks('a\r\n- b\r\n')).toEqual([
-      { line: 0, kind: 'paragraph', content: 'a', links: [] },
-      { line: 1, kind: 'list item', content: 'b', links: [] },
+      { line: 0, kind: 'paragraph', content: 'a', links: [], end: 0 },
+      { line: 1, kind: 'list item', content: 'b', links: [], end: 1 },
+    ]);
+  });
+
+  it('ends a paragraph written over several lines on its last line; list items end on their own', () => {
+    const blocks = readBlocks('one\ntwo\nthree\n\nfour\n- item\n- next');
+    expect(blocks.map((block) => [block.content, block.end])).toEqual([
+      ['one', 2],
+      ['two', 2],
+      ['three', 2],
+      ['four', 4],
+      ['item', 5],
+      ['next', 6],
     ]);
   });
 });
@@ -174,9 +186,15 @@ describe('lineOfNote', () => {
 
 describe('withLinkAppended', () => {
   it('appends the link and a block id after trimming trailing spaces', () => {
-    const markdown = 'first\nMet Ayşe   \nlast';
+    const markdown = 'first\n\nMet Ayşe   \n\nlast';
     const id = blockIdFor(fingerprint('Met Ayşe'));
-    expect(withLinkAppended(markdown, fingerprint('Met Ayşe'), '[[Ayşe]]')).toBe(`first\nMet Ayşe [[Ayşe]] ^${id}\nlast`);
+    expect(withLinkAppended(markdown, fingerprint('Met Ayşe'), '[[Ayşe]]')).toBe(`first\n\nMet Ayşe [[Ayşe]] ^${id}   \n\nlast`);
+  });
+
+  it('puts the block id on the last line of a paragraph written over several lines', () => {
+    const markdown = 'Ayşe ile konuştuk.\nAnlaştık.';
+    const id = blockIdFor(fingerprint('Ayşe ile konuştuk.'));
+    expect(withLinkAppended(markdown, fingerprint('Ayşe ile konuştuk.'), '[[Ayşe]]')).toBe(`Ayşe ile konuştuk. [[Ayşe]]\nAnlaştık. ^${id}`);
   });
 
   it('puts the link before a block id the line already has', () => {
@@ -191,7 +209,7 @@ describe('withLinkAppended', () => {
   });
 
   it('keeps a Windows line ending', () => {
-    expect(withLinkAppended('a \r\nb', fingerprint('a'), '[[A]]')).toBe(`a [[A]] ^${blockIdFor(fingerprint('a'))}\r\nb`);
+    expect(withLinkAppended('a \r\n\r\nb', fingerprint('a'), '[[A]]')).toBe(`a [[A]] ^${blockIdFor(fingerprint('a'))} \r\n\r\nb`);
   });
 
   it('keeps the note id when a link and block id are added', () => {

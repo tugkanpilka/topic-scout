@@ -21,8 +21,8 @@ export interface NotesKeeperParts {
 
 /**
  * Keeps the "Notes" part of each topic page up to date. It listens to
- * Obsidian's link index: when the number of links from a note to a topic
- * page changes, that page (and the page it is a section of) is refreshed a
+ * Obsidian's link index: when a note that links to topic pages (or used to)
+ * changes, those pages (and the pages they are sections of) are refreshed a
  * moment later. A page is written only when its part really changed.
  */
 export class NotesKeeper {
@@ -56,7 +56,8 @@ export class NotesKeeper {
     const before = this.counts.get(file.path) ?? {};
     const now = this.topicCounts(this.parts.app.metadataCache.resolvedLinks[file.path] ?? {});
     this.counts.set(file.path, now);
-    changedTopics(before, now).forEach((topic) => this.schedule(topic));
+    // Every topic the note links, before or now: the pages quote its words, which may have changed too.
+    new Set([...Object.keys(before), ...Object.keys(now)]).forEach((topic) => this.schedule(topic));
   }
 
   private noteDeleted(file: TAbstractFile): void {
@@ -103,12 +104,6 @@ export class NotesKeeper {
     );
     return [own, ...sectionGroups];
   }
-}
-
-/** Topic pages whose link count went up or down. */
-function changedTopics(before: Record<string, number>, now: Record<string, number>): string[] {
-  const topics = new Set([...Object.keys(before), ...Object.keys(now)]);
-  return [...topics].filter((topic) => before[topic] !== now[topic]);
 }
 
 /** `Topics/Ayşe/Fiyat.md` is a section of `Topics/Ayşe.md`. */

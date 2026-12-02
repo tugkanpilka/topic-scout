@@ -1,6 +1,6 @@
 /**
  * The "Notes" part of a topic page, as plain markdown: every paragraph linked
- * to the topic, embedded by its block id, newest first, with its day. Notes
+ * to the topic, quoted with a link to it, newest first, with its day. Notes
  * of the page's sections follow under one heading per section. Plain text in,
  * plain text out; the page around the part is never touched.
  */
@@ -16,6 +16,8 @@ export interface NoteRef {
   line: number;
   /** Its words, as the model reads them. */
   text: string;
+  /** The note's id within its file (the fingerprint of its words), to find its line again. */
+  textKey: string;
 }
 
 /** The notes of the page itself (no heading) or of one of its sections. */
@@ -35,8 +37,13 @@ function byDay(a: NoteRef, b: NoteRef): number {
   return b.day.getTime() - a.day.getTime() || a.linkPath.localeCompare(b.linkPath) || a.line - b.line;
 }
 
+/**
+ * The paragraph's words, quoted, and a link to it. A quote, not an embed:
+ * lines written one under the other form one Obsidian block, and an embed
+ * would show the whole block instead of the one line about this topic.
+ */
 function noteLine(note: NoteRef, formatDay: (day: Date) => string): string {
-  return `- ${formatDay(note.day)}: ![[${note.linkPath}#^${note.blockId}]]`;
+  return `- ${formatDay(note.day)}: ${note.text} [[${note.linkPath}#^${note.blockId}|↗]]`;
 }
 
 function groupLines(group: NoteGroup, formatDay: (day: Date) => string): string[] {

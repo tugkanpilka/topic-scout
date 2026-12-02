@@ -10,6 +10,8 @@ import { dayFromName } from './notesSection';
 /** A linked paragraph found in a file, before its block id is sure. */
 interface Found {
   line: number;
+  /** The last line of its markdown block: where the block id is. */
+  end: number;
   blockId: string;
   missing: boolean;
   text: string;
@@ -44,7 +46,7 @@ export class LinkedNotes {
     await this.addMissingIds(file, found.filter((entry) => entry.missing));
     const day = dayFromName(file.basename) ?? new Date(file.stat.ctime);
     const linkPath = file.path.replace(/\.md$/, '');
-    return found.map((entry) => ({ linkPath, blockId: entry.blockId, day, line: entry.line, text: entry.text }));
+    return found.map((entry) => ({ linkPath, blockId: entry.blockId, day, line: entry.line, text: entry.text, textKey: fingerprint(entry.text) }));
   }
 
   /** The lines whose links lead to the topic, with their block id or a new one. */
@@ -54,9 +56,10 @@ export class LinkedNotes {
     return readBlocks(text)
       .filter((block) => block.links.some(leadsThere))
       .map((block) => {
-        const existing = blockIdOf(lines[block.line] ?? '');
+        const existing = blockIdOf(lines[block.end] ?? '');
         const text = plainText(block.content);
-        return { line: block.line, blockId: existing ?? blockIdFor(fingerprint(text)), missing: !existing, text };
+        const newId = blockIdFor(fingerprint(plainText(lines[block.end] ?? '')));
+        return { line: block.line, end: block.end, blockId: existing ?? newId, missing: !existing, text };
       });
   }
 
@@ -69,11 +72,16 @@ export class LinkedNotes {
   private async addMissingIds(file: TFile, missing: Found[]): Promise<void> {
     if (missing.length === 0) return;
     const editor = this.editorOf(file.path);
+    const ends = onePerBlock(missing);
     if (editor) {
-      missing.forEach((entry) => editor.replaceRange(` ^${entry.blockId}`, { line: entry.line, ch: editor.getLine(entry.line).trimEnd().length }));
+      // Never on the line being typed: the id would land under the caret. It comes with a later refresh.
+      const typing = editor.getCursor().line;
+      ends
+        .filter((entry) => entry.end !== typing)
+        .forEach((entry) => editor.replaceRange(` ^${entry.blockId}`, { line: entry.end, ch: editor.getLine(entry.end).trimEnd().length }));
       return;
     }
-    await this.app.vault.process(file, (text) => withIds(text, missing));
+    await this.app.vault.process(file, (text) => withIds(text, ends));
   }
 
   private editorOf(path: string): Editor | undefined {
@@ -87,8 +95,13 @@ export class LinkedNotes {
 function withIds(text: string, missing: Found[]): string {
   const lines = text.split('\n');
   for (const entry of missing) {
-    const line = lines[entry.line];
-    if (line !== undefined && !blockIdOf(line)) lines[entry.line] = `${line.trimEnd()} ^${entry.blockId}`;
+    const line = lines[entry.end];
+    if (line !== undefined && !blockIdOf(line)) lines[entry.end] = `${line.trimEnd()} ^${entry.blockId}`;
   }
   return lines.join('\n');
+}
+
+/** Lines of one paragraph share its block id: it is written once. */
+function onePerBlock(missing: Found[]): Found[] {
+  return missing.filter((entry, index) => missing.findIndex((other) => other.end === entry.end) === index);
 }

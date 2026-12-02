@@ -7,9 +7,9 @@ const day = (text: string) => new Date(`${text}T00:00:00`);
 const pad = (value: number) => String(value).padStart(2, '0');
 const iso = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-const older: NoteRef = { linkPath: '2026-11-18', blockId: 'ts-a', day: day('2026-11-18'), line: 3, text: 'a' };
-const newer: NoteRef = { linkPath: '2026-12-01', blockId: 'ts-b', day: day('2026-12-01'), line: 0, text: 'b' };
-const section: NoteRef = { linkPath: 'Meeting notes Acme', blockId: 'ts-c', day: day('2026-11-20'), line: 2, text: 'c' };
+const older: NoteRef = { linkPath: '2026-11-18', blockId: 'ts-a', day: day('2026-11-18'), line: 3, text: 'a', textKey: 'ka' };
+const newer: NoteRef = { linkPath: '2026-12-01', blockId: 'ts-b', day: day('2026-12-01'), line: 0, text: 'b', textKey: 'kb' };
+const section: NoteRef = { linkPath: 'Meeting notes Acme', blockId: 'ts-c', day: day('2026-11-20'), line: 2, text: 'c', textKey: 'kc' };
 
 describe('notesBody', () => {
   it('lists the page own notes newest first, then each section under its heading', () => {
@@ -20,11 +20,11 @@ describe('notesBody', () => {
 
     expect(body).toBe(
       [
-        '- 2026-12-01: ![[2026-12-01#^ts-b]]',
-        '- 2026-11-18: ![[2026-11-18#^ts-a]]',
+        '- 2026-12-01: b [[2026-12-01#^ts-b|↗]]',
+        '- 2026-11-18: a [[2026-11-18#^ts-a|↗]]',
         '',
         '### Fiyat',
-        '- 2026-11-20: ![[Meeting notes Acme#^ts-c]]',
+        '- 2026-11-20: c [[Meeting notes Acme#^ts-c|↗]]',
       ].join('\n'),
     );
   });

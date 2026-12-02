@@ -3,7 +3,8 @@ import { MarkdownView, TFile } from 'obsidian';
 
 import type { PageStore, Workspace } from '../../../app/ports';
 import type { PageNote, PageSummary, PageView, Topic } from '../../../core/model';
-import { lineWithBlockId, noteIdOf, partsOfNoteId, relinkLine } from '../workspace/relink';
+import { lineOfNote } from '../workspace/paragraphs';
+import { noteIdOf, partsOfNoteId, relinkLine } from '../workspace/relink';
 import type { LinkedNotes } from './linkedNotes';
 import type { NoteRef } from './notesSection';
 import { withMarkedPart } from './notesSection';
@@ -35,14 +36,14 @@ export class ObsidianPageStore implements PageStore {
   }
 
   async relink(noteId: string, fromTopicId: string, toTopicId: string): Promise<void> {
-    const { path, blockId } = partsOfNoteId(noteId);
+    const { path, textKey } = partsOfNoteId(noteId);
     const file = this.fileAt(path);
     const newLink = this.app.fileManager.generateMarkdownLink(this.fileAt(toTopicId), path);
     const isOld = (target: string) => this.app.metadataCache.getFirstLinkpathDest(target, path)?.path === fromTopicId;
     const change = (line: string) => relinkLine(line, isOld, newLink);
     const editor = this.editorOf(path);
-    if (editor) changeLineInEditor(editor, blockId, change);
-    else await this.app.vault.process(file, (text) => changeLineInText(text, blockId, change));
+    if (editor) changeLineInEditor(editor, textKey, change);
+    else await this.app.vault.process(file, (text) => changeLineInText(text, textKey, change));
   }
 
   async writeSummary(topicId: string, summary: PageSummary): Promise<void> {
@@ -85,19 +86,21 @@ function oldestFirst(a: NoteRef, b: NoteRef): number {
 
 function pageNoteOf(ref: NoteRef, sectionId: string | undefined): PageNote {
   const day = `${ref.day.getFullYear()}-${String(ref.day.getMonth() + 1).padStart(2, '0')}-${String(ref.day.getDate()).padStart(2, '0')}`;
-  return { id: noteIdOf(ref.linkPath, ref.blockId), day, text: ref.text, sectionId };
+  return { id: noteIdOf(ref.linkPath, ref.blockId, ref.textKey), day, text: ref.text, sectionId };
 }
 
-function changeLineInText(text: string, blockId: string, change: (line: string) => string): string {
+/** The note's line found by its key (the fingerprint of its words): a note whose words changed is left alone. */
+function changeLineInText(text: string, textKey: string, change: (line: string) => string): string {
+  const index = lineOfNote(text, textKey);
+  if (index === undefined) return text;
   const lines = text.split('\n');
-  const index = lineWithBlockId(lines, blockId);
-  if (index >= 0) lines[index] = change(lines[index] ?? '');
+  lines[index] = change(lines[index] ?? '');
   return lines.join('\n');
 }
 
-function changeLineInEditor(editor: Editor, blockId: string, change: (line: string) => string): void {
-  const index = lineWithBlockId(editor.getValue().split('\n'), blockId);
-  if (index < 0) return;
+function changeLineInEditor(editor: Editor, textKey: string, change: (line: string) => string): void {
+  const index = lineOfNote(editor.getValue(), textKey);
+  if (index === undefined) return;
   const old = editor.getLine(index);
   editor.replaceRange(change(old), { line: index, ch: 0 }, { line: index, ch: old.length });
 }

@@ -11,19 +11,23 @@ export function relinkLine(line: string, isOld: (target: string) => boolean, new
   return line.replace(LINK, (whole: string, target: string) => (isOld(target.trim()) ? newLink : whole));
 }
 
-/** The line that carries a block id, or -1. */
-export function lineWithBlockId(lines: string[], blockId: string): number {
-  const ending = new RegExp(`\\s\\^${blockId.replace(/[^A-Za-z0-9-]/g, '')}\\s*$`);
-  return lines.findIndex((line) => ending.test(line));
+/**
+ * A page note's id as this plugin makes it: a link to its block
+ * (`2026-12-01#^ts-a1b2`), then `@` and the note's own key within the file.
+ */
+export function noteIdOf(linkPath: string, blockId: string, textKey: string): string {
+  return `${linkPath}#^${blockId}@${textKey}`;
 }
 
-/** A page note's id as this plugin makes it (`2026-12-01#^ts-a1b2`): the note's path and block id. */
-export function noteIdOf(linkPath: string, blockId: string): string {
-  return `${linkPath}#^${blockId}`;
+/** The part of a page note's id that is an Obsidian link to its block. */
+export function linkTargetOf(noteId: string): string {
+  const at = noteId.lastIndexOf('@');
+  return at < 0 ? noteId : noteId.slice(0, at);
 }
 
-/** The path (with `.md`) and block id inside a page note's id. */
-export function partsOfNoteId(noteId: string): { path: string; blockId: string } {
-  const cut = noteId.lastIndexOf('#^');
-  return { path: `${noteId.slice(0, cut)}.md`, blockId: noteId.slice(cut + 2) };
+/** The path (with `.md`), block id and text key inside a page note's id. */
+export function partsOfNoteId(noteId: string): { path: string; blockId: string; textKey: string } {
+  const target = linkTargetOf(noteId);
+  const cut = target.lastIndexOf('#^');
+  return { path: `${target.slice(0, cut)}.md`, blockId: target.slice(cut + 2), textKey: noteId.slice(target.length + 1) };
 }

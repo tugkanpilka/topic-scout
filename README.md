@@ -20,6 +20,18 @@ page.
 - **Not This** is remembered: the same suggestion never comes back for that
   paragraph.
 
+Each topic page keeps a **Notes** part: every paragraph linked to it, quoted,
+newest first, with a link back to where you wrote it. Your own text on the page
+stays as it is.
+
+On a topic page, **Edit this page** proposes new sections for notes about one
+sub-subject and a short summary whose sentences link to their notes. You see
+it all first; nothing changes until you choose Apply.
+
+By default a link to an existing topic page is written without a click (turn
+this off in the settings to get a "Maybe" line every time). Undo it with
+Ctrl+Z; an undone link is never suggested again.
+
 Topic pages are plain notes. A note in a subfolder is a section of the page
 with the same name (`Topics/Ayşe/Pricing.md` sits under `Topics/Ayşe.md`). The
 page's `description` and `aliases` properties help the model recognise it.
@@ -41,13 +53,18 @@ page's `description` and `aliases` properties help the model recognise it.
 
 - **Find topics for this note**: looks at every paragraph of the open note,
   for notes written before you installed the plugin.
+- **Edit this page**: on a topic page, new sections and a summary, after a
+  preview.
 - **Show the last run**: what the last run sent, what came back and why a
   suggestion was or was not shown. Copy it into a bug report.
 
 ## Privacy and network use
 
 - Topic Scout sends the paragraphs it looks at, and the names and descriptions
-  of your topic pages, to the AI service you chose, using your own key. With
+  of your topic pages, to the AI service you chose, using your own key. "Edit
+  this page" sends that page's linked paragraphs.
+- It writes to your notes only at the end of a paragraph: the `[[link]]` and a
+  short block id (`^ts-…`) so the topic page can link back to it. With
   Ollama nothing leaves your computer.
 - Nothing is sent anywhere else. There is no account, no telemetry and no
   payment.

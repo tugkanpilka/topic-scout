@@ -1,6 +1,6 @@
 {
   "name": "topic-scout",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "description": "Links what you write to topic pages as you write, with AI.",
   "license": "MIT",

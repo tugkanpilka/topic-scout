@@ -27,25 +27,29 @@ export function blockIdFor(noteId: string): string {
   return PREFIX + noteId.replace(NOT_ID_CHARACTER, '-').slice(0, ID_LENGTH);
 }
 
-/** One insertion into a line. */
+/** One insertion into one line. */
 export interface LineEdit {
+  line: number;
   at: number;
   text: string;
 }
 
 /**
- * The insertions that add ` link` to a line, before its block id, and give
- * the line a block id when it has none. Latest position first, so they can be
- * applied one after another without moving each other.
+ * The insertions that add ` link` to the note's line (before a block id it
+ * may already end with) and give its markdown block a block id on the
+ * block's last line when it has none. Later positions come first, so each
+ * applies without moving the next.
  */
-export function linkEdits(line: string, link: string, newBlockId: string): LineEdit[] {
-  const body = withoutBlockId(line).trimEnd();
-  const linkEdit: LineEdit = { at: body.length, text: ` ${link}` };
-  if (blockIdOf(line)) return [linkEdit];
-  return [{ at: line.trimEnd().length, text: ` ^${newBlockId}` }, linkEdit];
+export function linkEdits(lines: string[], place: { line: number; end: number }, link: string, newBlockId: string): LineEdit[] {
+  const noteLine = lines[place.line] ?? '';
+  const linkEdit: LineEdit = { line: place.line, at: withoutBlockId(noteLine).trimEnd().length, text: ` ${link}` };
+  const endLine = lines[place.end] ?? '';
+  if (blockIdOf(endLine)) return [linkEdit];
+  const idEdit: LineEdit = { line: place.end, at: endLine.trimEnd().length, text: ` ^${newBlockId}` };
+  return place.end === place.line ? [idEdit, linkEdit] : [linkEdit, idEdit];
 }
 
-/** The line with the edits applied. */
-export function applyEdits(line: string, edits: LineEdit[]): string {
-  return edits.reduce((text, edit) => text.slice(0, edit.at) + edit.text + text.slice(edit.at), line);
+/** The line with one edit applied. */
+export function applyEdit(line: string, edit: LineEdit): string {
+  return line.slice(0, edit.at) + edit.text + line.slice(edit.at);
 }
