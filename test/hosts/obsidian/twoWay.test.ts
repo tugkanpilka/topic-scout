@@ -176,6 +176,15 @@ describe('the topic page to notes', () => {
     expect(lines[2]).toMatch(/^Ayşe yine aradı\. \[\[Ayşe\]\]/);
   });
 
+  it('gives two identical lines different block ids, so each quote opens its own line', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n\nAyşe aradı. [[Ayşe]]\n');
+    const ids = text(w, NOTE).split('\n').map((line) => /\^(ts-[\w-]+)$/.exec(line)?.[1]).filter(Boolean);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    const targets = quotes(w).map((line) => /#\^(ts-[\w-]+)\|/.exec(line)?.[1]);
+    expect(new Set(targets)).toEqual(new Set(ids));
+  });
+
   it('never deletes in the source: a removed or emptied quote just comes back', async () => {
     const w = await started('Ayşe indirim istedi. [[Ayşe]]\n');
     const source = text(w, NOTE);

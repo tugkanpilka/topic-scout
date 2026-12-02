@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyEdit, blockIdFor, blockIdOf, linkEdits, withoutBlockId } from '../../../src/hosts/obsidian/workspace/blockIds';
+import { applyEdit, blockIdFor, blockIdOf, linkEdits, unusedBlockId, withoutBlockId } from '../../../src/hosts/obsidian/workspace/blockIds';
 
 describe('block ids', () => {
   it('reads and drops a trailing block id only', () => {
@@ -10,8 +10,18 @@ describe('block ids', () => {
   });
 
   it('makes ids Obsidian accepts', () => {
-    expect(blockIdFor('0123abcd4567ef#2')).toBe('ts-0123abcd');
+    expect(blockIdFor('0123abcd4567ef')).toBe('ts-0123abcd');
     expect(blockIdFor('ab#2')).toMatch(/^ts-[A-Za-z0-9-]+$/);
+  });
+
+  it('keeps a copy number, so two identical paragraphs never share an id', () => {
+    expect(blockIdFor('0123abcd4567ef#2')).toBe('ts-0123abcd-2');
+    expect(blockIdFor('0123abcd4567ef#3')).not.toBe(blockIdFor('0123abcd4567ef#2'));
+  });
+
+  it('picks the next free id when the file already uses one', () => {
+    expect(unusedBlockId('ts-a', new Set())).toBe('ts-a');
+    expect(unusedBlockId('ts-a', new Set(['ts-a', 'ts-a-2']))).toBe('ts-a-3');
   });
 
   const apply = (lines: string[], place: { line: number; end: number }, link: string) => {

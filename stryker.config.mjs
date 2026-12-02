@@ -19,7 +19,8 @@ export default {
   ],
   reporters: ['clear-text', 'progress', 'html'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
-  thresholds: { high: 90, low: 80, break: 75 },
+  // 89.5% on 2026-12-02; what survives is mostly equivalent regex variants in the line parser.
+  thresholds: { high: 90, low: 85, break: 85 },
   concurrency: 4,
   coverageAnalysis: 'perTest',
 };
