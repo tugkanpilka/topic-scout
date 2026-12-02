@@ -145,7 +145,7 @@ describe('Suggester.suggest', () => {
     await expect(suggester.suggest(DOC, ['b2'])).rejects.toBeInstanceOf(LlmError);
     expect(traces.last()!.outcome).toBe('error');
     expect(traces.last()!.error).toEqual({ kind: 'quota', message: '429: quota' });
-    expect(traces.last()!.prompt).toBeDefined();
+    expect(traces.last()!.prompt).toContain('## Notes to file');
   });
 
   it('traces a workspace failure and an unknown one', async () => {

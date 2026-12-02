@@ -38,18 +38,22 @@ export class NotesKeeper {
 
   constructor(private readonly parts: NotesKeeperParts) {}
 
-  /** Starts listening; every topic page is brought up to date once the vault is indexed. */
+  /** Starts listening. The first fill (`refreshAll`) is the caller's: edits made meanwhile are carried back first. */
   start(plugin: Plugin): void {
-    const { metadataCache, vault, workspace } = this.parts.app;
+    const { metadataCache, vault } = this.parts.app;
     plugin.registerEvent(metadataCache.on('resolve', (file) => this.noteChanged(file)));
     plugin.registerEvent(vault.on('delete', (file) => this.noteDeleted(file)));
-    workspace.onLayoutReady(() => this.refreshAll());
+  }
+
+  /** Every topic page, as a list: only the topic folder is walked. */
+  topicPages(): TFile[] {
+    return pagesIn(this.parts.app, this.parts.topicFolder(), true);
   }
 
   /** Every topic page, now (also the "rebuild" path after the setting is turned on). */
   refreshAll(): void {
     this.rememberAllCounts();
-    pagesIn(this.parts.app, this.parts.topicFolder(), true).forEach((file) => this.schedule(file.path));
+    this.topicPages().forEach((file) => this.schedule(file.path));
   }
 
   private rememberAllCounts(): void {
@@ -74,8 +78,8 @@ export class NotesKeeper {
     return Object.fromEntries(Object.entries(targets).filter(([path]) => this.parts.isTopicPage(path)));
   }
 
-  /** The page and the page it is a section of, once the changes settle. */
-  private schedule(topicPath: string): void {
+  /** Refreshes the page and the page it is a section of, once the changes settle. */
+  schedule(topicPath: string): void {
     if (!this.parts.enabled()) return;
     this.due.add(topicPath);
     const parent = parentPagePath(topicPath);

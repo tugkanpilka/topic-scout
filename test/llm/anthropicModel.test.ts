@@ -50,7 +50,7 @@ describe('AnthropicModel', () => {
     await ask(haiku, 'claude-haiku-5-5');
 
     expect(JSON.parse(opus.mock.calls[0]![0].body).fallbacks).toBe('default');
-    expect(opus.mock.calls[0]![0].headers['anthropic-beta']).toBeDefined();
+    expect(opus.mock.calls[0]![0].headers['anthropic-beta']).toBe('server-side-fallback-2026-07-01');
     expect(JSON.parse(haiku.mock.calls[0]![0].body)).not.toHaveProperty('fallbacks');
     expect(haiku.mock.calls[0]![0].headers).not.toHaveProperty('anthropic-beta');
   });
