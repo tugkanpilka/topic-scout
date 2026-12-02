@@ -5,7 +5,7 @@
  * plain text out; the page around the part is never touched.
  */
 
-import { isPluginLine, quotedLine } from './quotedLine';
+import { isPluginLine, quotedLine, readQuotedLine } from './quotedLine';
 
 /** One linked paragraph. */
 export interface NoteRef {
@@ -68,7 +68,7 @@ export function notesBody(groups: NoteGroup[], formatDay: (day: Date) => string)
  */
 export function withNotesSection(page: string, body: string, heading: string): string {
   const written = withMarkedPart(page, 'notes', body, heading);
-  const own = ownLinesIn(markedPart(page, 'notes'));
+  const own = ownLinesIn(markedPart(page, 'notes'), body);
   return own.length === 0 ? written : afterPart(written, 'notes', own);
 }
 
@@ -82,10 +82,19 @@ export function markedPart(page: string, part: PagePart): string {
 /**
  * Lines the person wrote inside the "Notes" part: not a quote, not a section
  * heading, not blank. They are kept, moved just below the part, so a refresh
- * never loses them.
+ * never loses them. A quote that was damaged (its hidden id broken off, or its
+ * link rewritten when the note moved) still points at its note's block: the
+ * fresh quote replaces it, so it is not kept as a copy.
  */
-function ownLinesIn(part: string): string[] {
-  return part.split('\n').filter((line) => line.trim() !== '' && !isPluginLine(line) && !/^#{3}\s/.test(line));
+function ownLinesIn(part: string, body: string): string[] {
+  const blocks = body.split('\n').flatMap((line) => blockOf(readQuotedLine(line)?.target));
+  const isBrokenQuote = (line: string) => blocks.some((block) => line.includes(`${block}|`));
+  return part.split('\n').filter((line) => line.trim() !== '' && !isPluginLine(line) && !/^#{3}\s/.test(line) && !isBrokenQuote(line));
+}
+
+/** `2026-12-20#^ts-05a1ddc6` for `Edge/Old/2026-12-20#^ts-05a1ddc6`: the note's name and block, wherever it moved. */
+function blockOf(target: string | undefined): string[] {
+  return target?.includes('#^') ? [target.split('/').pop() ?? target] : [];
 }
 
 function afterPart(page: string, part: PagePart, lines: string[]): string {

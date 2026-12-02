@@ -80,3 +80,25 @@ describe('dayFromName', () => {
     expect(dayFromName('Meeting notes Acme')).toBeUndefined();
   });
 });
+
+describe('a quote whose hidden id was broken off', () => {
+  it('is replaced by the fresh quote, never kept as a copy', () => {
+    const fresh = '- Toplantı salı. [[Edge/2026-12-13#^ts-1|Dec 13, 2026]] %%1c02%%';
+    const page = `## Notes\n<!-- topic-scout:notes -->\n- Toplantı salı. [[Edge/2026-12-13#^ts-1|Dec 13, 2026]]\nbenim satırım\n<!-- /topic-scout:notes -->\n`;
+    expect(withNotesSection(page, fresh, 'Notes')).toBe(`## Notes\n<!-- topic-scout:notes -->\n${fresh}\n<!-- /topic-scout:notes -->\nbenim satırım\n`);
+  });
+
+  it('is replaced after a move rewrote its link, even when the rewrite left junk behind', () => {
+    const fresh = '- Dokuz. [[Edge/Old/2026-12-20#^ts-05|Dec 20, 2026]] %%05a1%%';
+    const broken = '- Dokuz. [[2026-12-20#^ts-05|Dec 20, 2026]]26]] %%05a1%%';
+    const page = `<!-- topic-scout:notes -->\n${broken}\n<!-- /topic-scout:notes -->\n`;
+    expect(withNotesSection(page, fresh, 'Notes')).toBe(`<!-- topic-scout:notes -->\n${fresh}\n<!-- /topic-scout:notes -->\n`);
+  });
+
+  it("keeps the person's own line that links to some other block", () => {
+    const fresh = '- Dokuz. [[Edge/2026-12-20#^ts-05|Dec 20, 2026]] %%05a1%%';
+    const own = 'bkz. [[2026-12-21#^ts-99|dün]]';
+    const page = `<!-- topic-scout:notes -->\n${own}\n<!-- /topic-scout:notes -->\n`;
+    expect(withNotesSection(page, fresh, 'Notes')).toBe(`<!-- topic-scout:notes -->\n${fresh}\n<!-- /topic-scout:notes -->\n${own}\n`);
+  });
+});
