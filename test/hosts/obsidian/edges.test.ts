@@ -151,3 +151,11 @@ describe('reading notes, strictly', () => {
     expect(() => withLinkAppended('x', fingerprint('gone'), '[[A]]')).toThrow(/is no longer there/);
   });
 });
+
+describe('parent pages', () => {
+  it('names the page a section belongs to, and none for a top-level file', async () => {
+    const { parentPagePath } = await import('../../../src/hosts/obsidian/pages/notesKeeper');
+    expect(parentPagePath('Topics/Ayşe/Fiyat.md')).toBe('Topics/Ayşe.md');
+    expect(parentPagePath('Ayşe.md')).toBeUndefined();
+  });
+});

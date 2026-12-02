@@ -135,7 +135,11 @@ export class FakeVault extends Events {
     return this.cachedRead(file);
   }
 
+  /** Paths open in an editor: Obsidian keeps their text in the editor, so a disk write would race it. */
+  readonly openPaths = new Set<string>();
+
   async process(file: TFile, change: (text: string) => string): Promise<string> {
+    if (this.openPaths.has(file.path)) throw new Error(`process() on ${file.path}, which is open in an editor`);
     const next = change(this.contents.get(file.path) ?? '');
     this.write(file, next);
     return next;
@@ -240,6 +244,7 @@ export function fakeApp(): {
   const vault = new FakeVault(metadataCache);
   const views: MarkdownView[] = [];
   const openEditor = (path: string) => {
+    vault.openPaths.add(path);
     const editor = new FakeEditor(vault, path);
     views.push(new MarkdownView(vault.getAbstractFileByPath(path) as TFile, editor));
     return editor;
@@ -247,7 +252,9 @@ export function fakeApp(): {
   return {
     vault,
     metadataCache,
-    workspace: { getLeavesOfType: () => views.map((view) => ({ view })), onLayoutReady: (callback: () => void) => callback() },
+    workspace: {
+      getLeavesOfType: (type: string) => (type === 'markdown' ? views.map((view) => ({ view })) : []), onLayoutReady: (callback: () => void) => callback(),
+    },
     fileManager: { generateMarkdownLink: (file: TFile) => `[[${file.basename}]]` },
     openEditor,
   };

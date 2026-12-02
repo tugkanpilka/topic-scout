@@ -309,3 +309,92 @@ describe('with the note open in an editor', () => {
     expect(text(w, NOTE)).toMatch(/^- Ayşe iki kez aradı\. \[\[Ayşe\]\] \^ts-[0-9a-f]+\n$/);
   });
 });
+
+describe('what must never happen', () => {
+  it('never writes into a note the page does not quote, and never into a page for a plain note link', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]] [[Ideas]]\n', undefined, { extra: { 'Ideas.md': 'Fikirler\n' } });
+
+    expect(text(w, 'Ideas.md')).toBe('Fikirler\n');
+    expect(w.vault.writes.get('Ideas.md')).toBeUndefined();
+  });
+
+  it('does not write the page when a note change leaves its quotes as they were', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n\nAlakasız satır.\n');
+    const before = w.vault.writes.get(PAGE);
+
+    w.vault.edit(NOTE, (note) => note.replace('Alakasız', 'Başka alakasız'));
+    await settle();
+
+    expect(w.vault.writes.get(PAGE)).toBe(before);
+  });
+
+  it('does not touch the note when the person changes the page outside the quotes', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n');
+    const before = w.vault.writes.get(NOTE);
+
+    w.vault.edit(PAGE, (page) => `${page}\nKendi paragrafım.\n`);
+    await settle();
+
+    expect(w.vault.writes.get(NOTE)).toBe(before);
+    expect(text(w, PAGE)).toContain('Kendi paragrafım.');
+  });
+
+  it('survives a quote edited after its note was deleted, and drops the quote', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n');
+
+    w.vault.delete(NOTE);
+    editQuote(w, 'Ayşe aradı.', 'Ayşe yine aradı.');
+    await settle();
+
+    expect(quotes(w)).toHaveLength(0);
+  });
+
+  it('leaves an open note alone when its line changed meanwhile (the note wins)', async () => {
+    const w = world('Ayşe aradı. [[Ayşe]]\n\nx\n');
+    w.openEditor(NOTE).cursorLine = 2;
+    w.keeper.refreshAll();
+    await settle();
+
+    w.vault.edit(NOTE, (note) => note.replace('aradı', 'aramadı'));
+    editQuote(w, 'Ayşe aradı.', 'Ayşe yine aradı.');
+    await settle();
+
+    expect(text(w, NOTE).split('\n')[0]).toMatch(/^Ayşe aramadı\. \[\[Ayşe\]\] \^ts-/);
+  });
+
+  it('notices a link removed right after start, from the index it read at start', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]] ^ts-11111111\n');
+    expect(w.vault.writes.get(NOTE)).toBeUndefined();
+
+    w.vault.edit(NOTE, () => 'Ayşe aradı. ^ts-11111111\n');
+    await settle();
+
+    expect(quotes(w)).toHaveLength(0);
+  });
+
+  it('refreshes the parent page when only a section is linked, and fills the section page too', async () => {
+    const section = 'Topics/Ayşe/Fiyat.md';
+    const w = await started('Ayşe aradı. [[Ayşe]]\n', undefined, {
+      extra: { [section]: FRONT, 'Prices.md': 'Fiyat sabit. [[Fiyat]]\n', 'Topics/Ayşe/Fiyat/Liste.md': FRONT },
+    });
+    expect(text(w, section)).toContain('- Fiyat sabit. [[');
+
+    w.vault.edit('Prices.md', (note) => note.replace('sabit', 'değişti'));
+    await settle();
+
+    expect(text(w, PAGE)).toContain('### Fiyat\n- Fiyat değişti. [[');
+    expect(text(w, PAGE)).not.toContain('### Liste');
+  });
+
+  it('does not count its own page write as the person editing: the next change is not held back', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n');
+
+    w.vault.edit(NOTE, (note) => note.replace('aradı', 'aradı bir kez'));
+    await vi.advanceTimersByTimeAsync(2100);
+    await vi.advanceTimersByTimeAsync(1600);
+    w.vault.edit(NOTE, (note) => note.replace('bir kez', 'iki kez'));
+    await vi.advanceTimersByTimeAsync(2500);
+
+    expect(quotes(w)[0]).toContain('- Ayşe aradı iki kez. [[');
+  });
+});
