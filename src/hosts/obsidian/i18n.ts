@@ -28,6 +28,8 @@ export interface Strings {
   newPageIn: (place: string) => string;
   /** The default topic folder for this language. */
   topicFolder: string;
+  /** The heading of the "Notes" part on a topic page. */
+  notesHeading: string;
   findTopicsCommand: string;
   showLastRunCommand: string;
   statusWorking: string;
@@ -63,6 +65,8 @@ export interface SettingsStrings {
   modelDesc: (defaultModel: string) => string;
   folderName: string;
   folderDesc: string;
+  gatherName: string;
+  gatherDesc: string;
   autoLinkName: string;
   autoLinkDesc: string;
   autoCreateName: string;
@@ -102,6 +106,7 @@ const EN: Strings = {
   notThis: 'Not This',
   newPageIn: (place) => `New page in ${place}`,
   topicFolder: 'Topics',
+  notesHeading: 'Notes',
   findTopicsCommand: 'Find topics for this note',
   showLastRunCommand: 'Show the last run',
   statusWorking: `${PLUGIN_NAME} …`,
@@ -128,6 +133,8 @@ const EN: Strings = {
     modelDesc: (defaultModel) => `The model that reads your notes. Empty means ${defaultModel}.`,
     folderName: 'Topic folder',
     folderDesc: 'Topic pages live in this folder. New pages are made here.',
+    gatherName: 'Gather notes on topic pages',
+    gatherDesc: 'Each topic page gets a "Notes" part that shows every paragraph linked to it, newest first. Your own text on the page is never touched.',
     autoLinkName: 'Link on its own',
     autoLinkDesc: 'Links a paragraph to an existing topic page without asking. Undo with Ctrl+Z; an undone link is never suggested again.',
     autoCreateName: 'Open new pages on its own',
@@ -144,6 +151,7 @@ const TR: Strings = {
   notThis: 'Bu değil',
   newPageIn: (place) => `${place} içinde yeni sayfa`,
   topicFolder: 'Konular',
+  notesHeading: 'Notlar',
   findTopicsCommand: 'Bu notun konularını bul',
   showLastRunCommand: 'Son çalışmayı göster',
   statusWorking: `${PLUGIN_NAME} …`,
@@ -170,6 +178,8 @@ const TR: Strings = {
     modelDesc: (defaultModel) => `Notlarınızı okuyan model. Boş bırakırsanız ${defaultModel} kullanılır.`,
     folderName: 'Konu klasörü',
     folderDesc: 'Konu sayfaları bu klasörde durur. Yeni sayfalar buraya açılır.',
+    gatherName: 'Notları konu sayfalarında topla',
+    gatherDesc: 'Her konu sayfasına, ona bağlı her paragrafı yeniden eskiye gösteren bir "Notlar" bölümü eklenir. Sayfaya kendi yazdıklarınıza dokunulmaz.',
     autoLinkName: 'Kendiliğinden bağla',
     autoLinkDesc: 'Paragrafı sormadan var olan bir konu sayfasına bağlar. Ctrl+Z ile geri alınır; geri alınan bağlantı bir daha önerilmez.',
     autoCreateName: 'Yeni sayfaları da kendiliğinden aç',

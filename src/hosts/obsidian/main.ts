@@ -25,6 +25,9 @@ import { TopicScoutSettingTab } from './settingsTab';
 import type { SettingsStore } from './settingsTab';
 import { Status } from './status';
 import { ObsidianWorkspace } from './workspace/obsidianWorkspace';
+import { isTopicPath } from './workspace/topicFiles';
+import { LinkedNotes } from './pages/linkedNotes';
+import { NotesKeeper } from './pages/notesKeeper';
 
 /**
  * The plugin's entry point: every part is built and wired here by hand
@@ -39,6 +42,8 @@ export default class TopicScoutPlugin extends Plugin {
     (data) => this.saveData(data),
   );
 
+  private keeper: NotesKeeper | undefined;
+
   override async onload(): Promise<void> {
     await this.loadSettings();
     const runner = this.buildRunner();
@@ -48,6 +53,23 @@ export default class TopicScoutPlugin extends Plugin {
     ]);
     this.addCommands(runner);
     this.addSettingTab(new TopicScoutSettingTab(this.app, this, this.settingsStore(), this.strings.settings));
+    this.keeper = this.notesKeeper();
+    this.keeper.start(this);
+  }
+
+  /** Keeps the "Notes" part of every topic page up to date. */
+  private notesKeeper(): NotesKeeper {
+    const isTopicPage = (path: string) => isTopicPath(path, this.choices.topicFolder);
+    const dayFormat = new Intl.DateTimeFormat(moment.locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+    return new NotesKeeper({
+      app: this.app,
+      linkedNotes: new LinkedNotes(this.app, isTopicPage),
+      isTopicPage,
+      topicFolder: () => this.choices.topicFolder,
+      enabled: () => this.choices.gatherNotes,
+      heading: this.strings.notesHeading,
+      formatDay: (day) => dayFormat.format(day),
+    });
   }
 
   private async loadSettings(): Promise<void> {
@@ -135,6 +157,8 @@ export default class TopicScoutPlugin extends Plugin {
       save: async (patch: Partial<PluginSettings>) => {
         this.choices = { ...this.choices, ...patch };
         await this.dataFile.writeKey('settings', this.choices);
+        // Turned on later: fill every page now rather than on its next change.
+        if (patch.gatherNotes === true) this.keeper?.refreshAll();
       },
     };
   }

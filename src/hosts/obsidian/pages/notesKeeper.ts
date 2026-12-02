@@ -1,0 +1,135 @@
+import type { App, Plugin, TAbstractFile } from 'obsidian';
+import { TFile, TFolder, Vault } from 'obsidian';
+
+import type { LinkedNotes } from './linkedNotes';
+import type { NoteGroup } from './notesSection';
+import { notesBody, withNotesSection } from './notesSection';
+
+/** How long after the last change a topic page is brought up to date. */
+export const REFRESH_DELAY_MS = 2000;
+
+export interface NotesKeeperParts {
+  app: App;
+  linkedNotes: LinkedNotes;
+  isTopicPage: (path: string) => boolean;
+  topicFolder: () => string;
+  /** Read on every change, so the setting counts at once. */
+  enabled: () => boolean;
+  heading: string;
+  formatDay: (day: Date) => string;
+}
+
+/**
+ * Keeps the "Notes" part of each topic page up to date. It listens to
+ * Obsidian's link index: when the number of links from a note to a topic
+ * page changes, that page (and the page it is a section of) is refreshed a
+ * moment later. A page is written only when its part really changed.
+ */
+export class NotesKeeper {
+  /** Per note: how many links it holds to each topic page. */
+  private readonly counts = new Map<string, Record<string, number>>();
+  private readonly due = new Set<string>();
+  private timer: number | undefined;
+
+  constructor(private readonly parts: NotesKeeperParts) {}
+
+  /** Starts listening; every topic page is brought up to date once the vault is indexed. */
+  start(plugin: Plugin): void {
+    const { metadataCache, vault, workspace } = this.parts.app;
+    plugin.registerEvent(metadataCache.on('resolve', (file) => this.noteChanged(file)));
+    plugin.registerEvent(vault.on('delete', (file) => this.noteDeleted(file)));
+    workspace.onLayoutReady(() => this.refreshAll());
+  }
+
+  /** Every topic page, now (also the "rebuild" path after the setting is turned on). */
+  refreshAll(): void {
+    this.rememberAllCounts();
+    pagesIn(this.parts.app, this.parts.topicFolder(), true).forEach((file) => this.schedule(file.path));
+  }
+
+  private rememberAllCounts(): void {
+    for (const [path, targets] of Object.entries(this.parts.app.metadataCache.resolvedLinks)) this.counts.set(path, this.topicCounts(targets));
+  }
+
+  private noteChanged(file: TFile): void {
+    if (this.parts.isTopicPage(file.path)) return;
+    const before = this.counts.get(file.path) ?? {};
+    const now = this.topicCounts(this.parts.app.metadataCache.resolvedLinks[file.path] ?? {});
+    this.counts.set(file.path, now);
+    changedTopics(before, now).forEach((topic) => this.schedule(topic));
+  }
+
+  private noteDeleted(file: TAbstractFile): void {
+    Object.keys(this.counts.get(file.path) ?? {}).forEach((topic) => this.schedule(topic));
+    this.counts.delete(file.path);
+  }
+
+  private topicCounts(targets: Record<string, number>): Record<string, number> {
+    return Object.fromEntries(Object.entries(targets).filter(([path]) => this.parts.isTopicPage(path)));
+  }
+
+  /** The page and the page it is a section of, once the changes settle. */
+  private schedule(topicPath: string): void {
+    if (!this.parts.enabled()) return;
+    this.due.add(topicPath);
+    const parent = parentPagePath(topicPath);
+    if (parent && this.parts.isTopicPage(parent)) this.due.add(parent);
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => void this.flush(), REFRESH_DELAY_MS);
+  }
+
+  private async flush(): Promise<void> {
+    const pages = [...this.due];
+    this.due.clear();
+    for (const page of pages) await this.refresh(page);
+  }
+
+  /** Writes the page's "Notes" part when it differs from what is there. */
+  private async refresh(topicPath: string): Promise<void> {
+    const page = this.parts.app.vault.getAbstractFileByPath(topicPath);
+    if (!(page instanceof TFile)) return;
+    const body = notesBody(await this.groupsOf(page), this.parts.formatDay);
+    const current = await this.parts.app.vault.cachedRead(page);
+    const next = withNotesSection(current, body, this.parts.heading);
+    if (next !== current) await this.parts.app.vault.process(page, (text) => withNotesSection(text, body, this.parts.heading));
+  }
+
+  /** The page's own notes, then one group per section page (`Topics/Ayşe/Fiyat.md`). */
+  private async groupsOf(page: TFile): Promise<NoteGroup[]> {
+    const own: NoteGroup = { notes: await this.parts.linkedNotes.of(page.path) };
+    const sections = pagesIn(this.parts.app, page.path.replace(/\.md$/, ''), false);
+    const sectionGroups = await Promise.all(
+      sections.map(async (section) => ({ heading: section.basename, notes: await this.parts.linkedNotes.of(section.path) })),
+    );
+    return [own, ...sectionGroups];
+  }
+}
+
+/** Topic pages whose link count went up or down. */
+function changedTopics(before: Record<string, number>, now: Record<string, number>): string[] {
+  const topics = new Set([...Object.keys(before), ...Object.keys(now)]);
+  return [...topics].filter((topic) => before[topic] !== now[topic]);
+}
+
+/** `Topics/Ayşe/Fiyat.md` is a section of `Topics/Ayşe.md`. */
+export function parentPagePath(topicPath: string): string | undefined {
+  const slash = topicPath.lastIndexOf('/');
+  return slash > 0 ? `${topicPath.slice(0, slash)}.md` : undefined;
+}
+
+/**
+ * The markdown pages in a folder: all of them (`deep`), or only those directly
+ * in it, which are a page's sections (`Topics/Ayşe/*.md` for `Topics/Ayşe.md`).
+ * Only that folder is walked, never the rest of the vault.
+ */
+function pagesIn(app: App, folderPath: string, deep: boolean): TFile[] {
+  const folder = app.vault.getAbstractFileByPath(folderPath);
+  if (!(folder instanceof TFolder)) return [];
+  const pages: TFile[] = [];
+  const keep = (child: TAbstractFile) => {
+    if (child instanceof TFile && child.extension === 'md') pages.push(child);
+  };
+  if (deep) Vault.recurseChildren(folder, keep);
+  else folder.children.forEach(keep);
+  return pages;
+}

@@ -1,3 +1,4 @@
+import { applyEdits, blockIdFor, linkEdits, withoutBlockId } from './blockIds';
 import { WorkspaceError } from '../../../app/errors';
 import { fingerprint } from '../../../core/fingerprint';
 import type { Note, NoteKind } from '../../../core/model';
@@ -149,7 +150,7 @@ function targetOf(inside: string): string {
  * Embeds are dropped: an image is not words.
  */
 export function plainText(content: string): string {
-  const words = content
+  const words = withoutBlockId(content)
     .replace(TRAILING_LINKS, '')
     .replace(EMBED, ' ')
     .replace(LABELLED_LINK, '$1')
@@ -208,6 +209,7 @@ export function withLinkAppended(markdown: string, noteId: string, link: string)
   const lines = markdown.split('\n');
   const old = lines[line] ?? '';
   const carriageReturn = old.endsWith('\r') ? '\r' : '';
-  lines[line] = `${old.trimEnd()} ${link}${carriageReturn}`;
+  const bare = old.replace(/\r$/, '').trimEnd();
+  lines[line] = applyEdits(bare, linkEdits(bare, link, blockIdFor(noteId))) + carriageReturn;
   return lines.join('\n');
 }

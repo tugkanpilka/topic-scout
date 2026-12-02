@@ -22,6 +22,8 @@ export interface PluginSettings {
   autoLink: boolean;
   /** Also open new pages without a click. Off by default. */
   autoCreatePages: boolean;
+  /** Keep a "Notes" part on every topic page. On by default. */
+  gatherNotes: boolean;
   /** Write every step of every run to the developer console. */
   verboseLog: boolean;
 }
@@ -30,7 +32,7 @@ export interface PluginSettings {
 export type SecretReader = (id: string) => string | null;
 
 export function defaultSettings(topicFolder: string): PluginSettings {
-  return { provider: 'gemini', keySecrets: {}, models: {}, ollamaUrl: DEFAULT_OLLAMA_URL, topicFolder, autoLink: true, autoCreatePages: false, verboseLog: false };
+  return { provider: 'gemini', keySecrets: {}, models: {}, ollamaUrl: DEFAULT_OLLAMA_URL, topicFolder, autoLink: true, autoCreatePages: false, gatherNotes: true, verboseLog: false };
 }
 
 /** The keychain id a key moved out of the plugin's data is stored under. */

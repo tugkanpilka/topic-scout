@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { WorkspaceError } from '../../../src/app/errors';
+import { blockIdFor } from '../../../src/hosts/obsidian/workspace/blockIds';
 import { fingerprint } from '../../../src/core/fingerprint';
 import {
   lineOfNote,
@@ -172,18 +173,30 @@ describe('lineOfNote', () => {
 });
 
 describe('withLinkAppended', () => {
-  it('appends the link after trimming trailing spaces', () => {
+  it('appends the link and a block id after trimming trailing spaces', () => {
     const markdown = 'first\nMet Ayşe   \nlast';
-    expect(withLinkAppended(markdown, fingerprint('Met Ayşe'), '[[Ayşe]]')).toBe('first\nMet Ayşe [[Ayşe]]\nlast');
+    const id = blockIdFor(fingerprint('Met Ayşe'));
+    expect(withLinkAppended(markdown, fingerprint('Met Ayşe'), '[[Ayşe]]')).toBe(`first\nMet Ayşe [[Ayşe]] ^${id}\nlast`);
+  });
+
+  it('puts the link before a block id the line already has', () => {
+    const markdown = 'Met Ayşe [[Acme]] ^ts-old';
+    expect(withLinkAppended(markdown, fingerprint('Met Ayşe'), '[[Ayşe]]')).toBe('Met Ayşe [[Acme]] [[Ayşe]] ^ts-old');
   });
 
   it('appends to the second copy when asked for #2', () => {
     const markdown = 'same\nsame';
-    expect(withLinkAppended(markdown, `${fingerprint('same')}#2`, '[[X]]')).toBe('same\nsame [[X]]');
+    const noteId = `${fingerprint('same')}#2`;
+    expect(withLinkAppended(markdown, noteId, '[[X]]')).toBe(`same\nsame [[X]] ^${blockIdFor(noteId)}`);
   });
 
   it('keeps a Windows line ending', () => {
-    expect(withLinkAppended('a \r\nb', fingerprint('a'), '[[A]]')).toBe('a [[A]]\r\nb');
+    expect(withLinkAppended('a \r\nb', fingerprint('a'), '[[A]]')).toBe(`a [[A]] ^${blockIdFor(fingerprint('a'))}\r\nb`);
+  });
+
+  it('keeps the note id when a link and block id are added', () => {
+    const linked = withLinkAppended('Met Ayşe', fingerprint('Met Ayşe'), '[[Ayşe]]');
+    expect(plainText(linked)).toBe('Met Ayşe');
   });
 
   it('throws a stale WorkspaceError when the note is gone', () => {

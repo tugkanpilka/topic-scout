@@ -39,6 +39,7 @@ export class TopicScoutSettingTab extends PluginSettingTab {
       ...PROVIDERS.flatMap((provider) => this.serviceItems(provider)),
       { name: this.strings.folderName, desc: this.strings.folderDesc, control: { type: 'folder', key: 'topicFolder' } },
       ...this.autoLinkItems(),
+      { name: this.strings.gatherName, desc: this.strings.gatherDesc, control: { type: 'toggle', key: 'gatherNotes' } },
       { name: this.strings.verboseName, desc: this.strings.verboseDesc, control: { type: 'toggle', key: 'verboseLog' } },
     ];
   }
