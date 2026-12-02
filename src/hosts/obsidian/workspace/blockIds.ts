@@ -22,9 +22,22 @@ export function withoutBlockId(line: string): string {
   return line.replace(TRAILING_BLOCK_ID, '');
 }
 
-/** A block id for a note: short, stable for the note, made only of allowed characters. */
+/**
+ * A block id for a note: short, stable for the note, made only of allowed
+ * characters. A second copy of the same words (`…#2`) keeps its number, so
+ * two identical paragraphs never share an id.
+ */
 export function blockIdFor(noteId: string): string {
-  return PREFIX + noteId.replace(NOT_ID_CHARACTER, '-').slice(0, ID_LENGTH);
+  const [words = '', copy] = noteId.split('#');
+  const base = PREFIX + words.replace(NOT_ID_CHARACTER, '-').slice(0, ID_LENGTH);
+  return copy ? `${base}-${copy.replace(NOT_ID_CHARACTER, '-')}` : base;
+}
+
+/** `wanted`, or `wanted-2`, `wanted-3`… when the file already uses it. */
+export function unusedBlockId(wanted: string, used: ReadonlySet<string>): string {
+  let id = wanted;
+  for (let copy = 2; used.has(id); copy++) id = `${wanted}-${copy}`;
+  return id;
 }
 
 /** One insertion into one line. */

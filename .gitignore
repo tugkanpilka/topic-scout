@@ -7,3 +7,5 @@ test-vault/.obsidian/workspace*.json
 test-vault/.obsidian/app.json
 test-vault/.obsidian/appearance.json
 test-vault/.obsidian/core-plugins.json
+reports/
+.stryker-tmp/

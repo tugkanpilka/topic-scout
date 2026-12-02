@@ -68,10 +68,13 @@ export default class TopicScoutPlugin extends Plugin {
 
   /** Both directions of the "Notes" part: notes to pages, and edits on a page back to its notes. */
   private startNotesKeeper(): void {
-    this.keeper = this.notesKeeper();
-    this.keeper.start(this);
+    const keeper = this.notesKeeper();
+    this.keeper = keeper;
+    keeper.start(this);
     const isTopicPage = (path: string) => isTopicPath(path, this.choices.topicFolder);
-    new BackSync({ app: this.app, isTopicPage, writes: this.pageWrites }).start(this);
+    const backSync = new BackSync({ app: this.app, isTopicPage, topicPages: () => keeper.topicPages(), writes: this.pageWrites, refreshLater: (path) => keeper.schedule(path) });
+    backSync.start(this);
+    this.app.workspace.onLayoutReady(() => void backSync.syncAll().then(() => keeper.refreshAll()));
   }
 
   /** Keeps the "Notes" part of every topic page up to date. */

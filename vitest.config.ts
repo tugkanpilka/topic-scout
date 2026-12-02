@@ -11,6 +11,8 @@ const markdownAsText = {
 
 export default defineConfig({
   plugins: [markdownAsText],
+  // Tests never load Obsidian itself: `obsidian` is a small in-memory stand-in.
+  resolve: { alias: { obsidian: new URL('./test/fakes/obsidian.ts', import.meta.url).pathname } },
   test: {
     include: ['test/**/*.test.ts'],
     coverage: { provider: 'v8', include: ['src/**/*.ts'], reporter: ['text-summary', 'lcov'] },
