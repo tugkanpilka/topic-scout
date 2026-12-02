@@ -19,9 +19,20 @@ describe('openFiles', () => {
   it('changes the line in the open editor, never with a disk write', async () => {
     const app = fakeApp();
     const file = app.vault.seed(NOTE, 'first\nAyşe aradı.');
-    app.openEditor(NOTE);
+    app.openEditor(NOTE); // process() would throw: the editor path is the one taken
     await changeNoteLine(app as never, file as never, fingerprint('Ayşe aradı.'), upper);
     expect(app.vault.contents.get(NOTE)).toBe('first\nAYŞE ARADI.');
+  });
+
+  it('writes to disk when the file is open only in reading view', async () => {
+    const app = fakeApp();
+    const file = app.vault.seed(NOTE, 'Ayşe aradı.');
+    const editor = app.openEditor(NOTE, 'preview');
+    editor.replaceRange = () => {
+      throw new Error('the hidden editor of a reading view must not be written');
+    };
+    await changeNoteLine(app as never, file as never, fingerprint('Ayşe aradı.'), upper);
+    expect(app.vault.contents.get(NOTE)).toBe('AYŞE ARADI.');
   });
 
   it('leaves a file alone, open or closed, when the line is gone', async () => {

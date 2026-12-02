@@ -176,6 +176,20 @@ describe('the topic page to notes', () => {
     expect(lines[2]).toMatch(/^Ayşe yine aradı\. \[\[Ayşe\]\]/);
   });
 
+  it('takes its id off a line written right above another, so it never shows as text', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n');
+    const firstId = /\^(ts-[\w-]+)/.exec(text(w, NOTE))?.[1] ?? '';
+    w.vault.edit(NOTE, (note) => `${note.trimEnd()}\nYine aradı. [[Ayşe]]\n`);
+    await settle();
+
+    const lines = text(w, NOTE).split('\n');
+    expect(lines[0]).toBe('Ayşe aradı. [[Ayşe]]');
+    const lastId = /\^(ts-[\w-]+)$/.exec(lines[1] ?? '')?.[1] ?? '';
+    expect(lastId).not.toBe('');
+    expect(lastId).not.toBe(firstId);
+    expect(quotes(w).every((line) => line.includes(`#^${lastId}|`))).toBe(true);
+  });
+
   it('gives two identical lines different block ids, so each quote opens its own line', async () => {
     const w = await started('Ayşe aradı. [[Ayşe]]\n\nAyşe aradı. [[Ayşe]]\n');
     const ids = text(w, NOTE).split('\n').map((line) => /\^(ts-[\w-]+)$/.exec(line)?.[1]).filter(Boolean);
@@ -304,6 +318,28 @@ describe('with the note open in an editor', () => {
     const lines = text(w, NOTE).split('\n');
     expect(lines[0]).toMatch(/\^ts-[0-9a-f]+$/);
     expect(lines[2]).toBe('Şimdi yazıyorum [[Ayşe]]');
+  });
+
+  it("takes a stray id off in the editor, but not off the line being typed", async () => {
+    const note = 'Ayşe aradı. [[Ayşe]] ^ts-old1\nYine aradı. [[Ayşe]] ^ts-old2\nSonra [[Ayşe]] ^ts-old3\nyazıyorum\n';
+    const w = world(note);
+    w.openEditor(NOTE).cursorLine = 2;
+    w.keeper.refreshAll();
+    await settle();
+
+    const lines = text(w, NOTE).split('\n');
+    expect(lines.slice(0, 3)).toEqual(['Ayşe aradı. [[Ayşe]]', 'Yine aradı. [[Ayşe]]', 'Sonra [[Ayşe]] ^ts-old3']);
+    // The paragraph's last line takes the id.
+    expect(lines[3]).toMatch(/^yazıyorum \^ts-[0-9a-f]+$/);
+  });
+
+  it('keeps a stray id that is not the plugin\'s own', async () => {
+    const w = world('Ayşe aradı. [[Ayşe]] ^mine\nYine aradı. [[Ayşe]]\n');
+    w.openEditor(NOTE).cursorLine = 5;
+    w.keeper.refreshAll();
+    await settle();
+
+    expect(text(w, NOTE).split('\n')[0]).toBe('Ayşe aradı. [[Ayşe]] ^mine');
   });
 
   it('carries a page edit into the open editor', async () => {
