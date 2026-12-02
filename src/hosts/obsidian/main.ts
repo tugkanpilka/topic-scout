@@ -85,6 +85,7 @@ export default class TopicScoutPlugin extends Plugin {
       strings: this.strings,
       apiKey: () => choiceOf(this.choices, this.secretOf).apiKey,
       isReady: () => isReady(this.choices, this.secretOf),
+      policy: () => this.choices,
     });
   }
 

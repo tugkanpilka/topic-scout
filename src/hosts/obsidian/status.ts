@@ -6,14 +6,18 @@ export interface StatusLook {
   title?: string;
 }
 
+/** How long a short message such as "Linked to Ayşe" stays on the status bar. */
+export const FLASH_MS = 3000;
+
 /**
- * Quiet by default: nothing while idle, "Topic Scout …" while a run is going, and
- * "Topic Scout ⚠" when the last one failed, the sentence on hover.
+ * Quiet by default: nothing while idle, "Topic Scout …" while a run is going,
+ * "Topic Scout ⚠" when the last one failed (the sentence on hover), and for a
+ * moment a short message such as "Linked to Ayşe".
  */
-export function statusLook(strings: Strings, running: number, error?: string): StatusLook {
+export function statusLook(strings: Strings, running: number, error?: string, flash?: string): StatusLook {
   if (running > 0) return { text: strings.statusWorking };
   if (error) return { text: strings.statusError, title: error };
-  return { text: '' };
+  return { text: flash ?? '' };
 }
 
 /**
@@ -23,6 +27,8 @@ export function statusLook(strings: Strings, running: number, error?: string): S
 export class Status {
   private running = 0;
   private failure: string | undefined;
+  private message: string | undefined;
+  private clearTimer: number | undefined;
 
   constructor(
     readonly el: HTMLElement,
@@ -50,8 +56,21 @@ export class Status {
     this.render();
   }
 
+  /** Shows a short message for a moment; a later one replaces it. */
+  flash(message: string): void {
+    this.message = message;
+    window.clearTimeout(this.clearTimer);
+    this.clearTimer = window.setTimeout(() => this.endFlash(), FLASH_MS);
+    this.render();
+  }
+
+  private endFlash(): void {
+    this.message = undefined;
+    this.render();
+  }
+
   private render(): void {
-    const look = statusLook(this.strings, this.running, this.failure);
+    const look = statusLook(this.strings, this.running, this.failure, this.message);
     this.el.setText(look.text);
     this.el.toggleClass('topic-scout-status-error', look.title !== undefined);
     // Obsidian draws its own tooltip from `aria-label`; a `title` would show a second one.

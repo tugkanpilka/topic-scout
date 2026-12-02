@@ -38,6 +38,13 @@ export class TopicScoutSettingTab extends PluginSettingTab {
       this.providerItem(),
       ...PROVIDERS.flatMap((provider) => this.serviceItems(provider)),
       { name: this.strings.folderName, desc: this.strings.folderDesc, control: { type: 'folder', key: 'topicFolder' } },
+      { name: this.strings.autoLinkName, desc: this.strings.autoLinkDesc, control: { type: 'toggle', key: 'autoLink' } },
+      {
+        name: this.strings.autoCreateName,
+        desc: this.strings.autoCreateDesc,
+        visible: () => this.store.current().autoLink,
+        control: { type: 'toggle', key: 'autoCreatePages' },
+      },
       { name: this.strings.verboseName, desc: this.strings.verboseDesc, control: { type: 'toggle', key: 'verboseLog' } },
     ];
   }
@@ -52,7 +59,8 @@ export class TopicScoutSettingTab extends PluginSettingTab {
 
   override async setControlValue(key: string, value: unknown): Promise<void> {
     await this.store.save(this.patchFor(key, value));
-    if (key === 'provider') this.refreshDomState();
+    // Rows shown only for one service, or only while linking on its own is on.
+    if (key === 'provider' || key === 'autoLink') this.refreshDomState();
   }
 
   private providerItem(): SettingDefinitionItem {

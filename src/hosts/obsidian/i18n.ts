@@ -21,6 +21,8 @@ export interface Strings {
   /** The caption's quiet start, before the action: "Maybe: ". */
   maybe: string;
   linkTo: (name: string) => string;
+  /** On the status bar for a moment after a link is written on its own. */
+  linkedTo: (name: string) => string;
   notThis: string;
   /** A menu label for a topic that has no page yet: where the page will be made. */
   newPageIn: (place: string) => string;
@@ -61,6 +63,10 @@ export interface SettingsStrings {
   modelDesc: (defaultModel: string) => string;
   folderName: string;
   folderDesc: string;
+  autoLinkName: string;
+  autoLinkDesc: string;
+  autoCreateName: string;
+  autoCreateDesc: string;
   verboseName: string;
   verboseDesc: string;
 }
@@ -92,6 +98,7 @@ const TR_ERRORS: Record<ErrorKind, string> = {
 const EN: Strings = {
   maybe: 'Maybe: ',
   linkTo: (name) => `Link to ${name}`,
+  linkedTo: (name) => `Linked to ${name}`,
   notThis: 'Not This',
   newPageIn: (place) => `New page in ${place}`,
   topicFolder: 'Topics',
@@ -121,6 +128,10 @@ const EN: Strings = {
     modelDesc: (defaultModel) => `The model that reads your notes. Empty means ${defaultModel}.`,
     folderName: 'Topic folder',
     folderDesc: 'Topic pages live in this folder. New pages are made here.',
+    autoLinkName: 'Link on its own',
+    autoLinkDesc: 'Links a paragraph to an existing topic page without asking. Undo with Ctrl+Z; an undone link is never suggested again.',
+    autoCreateName: 'Open new pages on its own',
+    autoCreateDesc: 'Also opens a page for a topic that has none. Off: new pages are offered as a "Maybe" line.',
     verboseName: 'Verbose log',
     verboseDesc: 'Writes every step of every run to the developer console.',
   },
@@ -129,6 +140,7 @@ const EN: Strings = {
 const TR: Strings = {
   maybe: 'Belki: ',
   linkTo: (name) => `${name} sayfasına bağla`,
+  linkedTo: (name) => `${name} sayfasına bağlandı`,
   notThis: 'Bu değil',
   newPageIn: (place) => `${place} içinde yeni sayfa`,
   topicFolder: 'Konular',
@@ -158,6 +170,10 @@ const TR: Strings = {
     modelDesc: (defaultModel) => `Notlarınızı okuyan model. Boş bırakırsanız ${defaultModel} kullanılır.`,
     folderName: 'Konu klasörü',
     folderDesc: 'Konu sayfaları bu klasörde durur. Yeni sayfalar buraya açılır.',
+    autoLinkName: 'Kendiliğinden bağla',
+    autoLinkDesc: 'Paragrafı sormadan var olan bir konu sayfasına bağlar. Ctrl+Z ile geri alınır; geri alınan bağlantı bir daha önerilmez.',
+    autoCreateName: 'Yeni sayfaları da kendiliğinden aç',
+    autoCreateDesc: 'Sayfası olmayan bir konu için de sayfa açar. Kapalıysa yeni sayfalar "Belki" satırıyla önerilir.',
     verboseName: 'Ayrıntılı kayıt',
     verboseDesc: 'Her çalışmanın her adımını geliştirici konsoluna yazar.',
   },

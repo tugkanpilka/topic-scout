@@ -18,6 +18,10 @@ export interface PluginSettings {
   ollamaUrl: string;
   /** Where topic pages live. Default by language: `Topics`, `Konular`. */
   topicFolder: string;
+  /** Write links to existing pages without a click. On by default. */
+  autoLink: boolean;
+  /** Also open new pages without a click. Off by default. */
+  autoCreatePages: boolean;
   /** Write every step of every run to the developer console. */
   verboseLog: boolean;
 }
@@ -26,7 +30,7 @@ export interface PluginSettings {
 export type SecretReader = (id: string) => string | null;
 
 export function defaultSettings(topicFolder: string): PluginSettings {
-  return { provider: 'gemini', keySecrets: {}, models: {}, ollamaUrl: DEFAULT_OLLAMA_URL, topicFolder, verboseLog: false };
+  return { provider: 'gemini', keySecrets: {}, models: {}, ollamaUrl: DEFAULT_OLLAMA_URL, topicFolder, autoLink: true, autoCreatePages: false, verboseLog: false };
 }
 
 /** The keychain id a key moved out of the plugin's data is stored under. */

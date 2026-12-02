@@ -3,6 +3,8 @@ import { Notice } from 'obsidian';
 import type { TFile } from 'obsidian';
 
 import { LlmError } from '../../app/errors';
+import { splitByPolicy } from '../../core/autoLink';
+import type { AutoLinkPolicy } from '../../core/autoLink';
 import type { Suggester } from '../../app/suggester';
 import type { Suggestion } from '../../core/model';
 import { addSuggestions, removeSuggestion, shownAt } from './editor/maybeLine';
@@ -28,6 +30,8 @@ export interface RunnerParts {
   apiKey: () => string;
   /** Whether the chosen service can be asked now: it has a key, or needs none. */
   isReady: () => boolean;
+  /** Read on each run, so a changed setting counts at once. */
+  policy: () => AutoLinkPolicy;
 }
 
 /** Lines waiting for their file's run, and the editor they were written in. */
@@ -108,12 +112,22 @@ export class Runner {
     status.working();
     try {
       const noteIds = await workspace.noteIdsAt(path, [...job.lines]);
-      if (noteIds.length > 0) this.show(path, job.view, await suggester.suggest(path, noteIds));
+      if (noteIds.length > 0) await this.handle(path, job.view, await suggester.suggest(path, noteIds));
     } catch (error) {
       this.fail(error);
     } finally {
       status.idle();
     }
+  }
+
+  /** Suggestions the person allows are written at once; the rest become "Maybe" lines. */
+  private async handle(path: string, view: EditorView, suggestions: Suggestion[]): Promise<void> {
+    const { write, show } = splitByPolicy(suggestions, this.parts.policy());
+    for (const suggestion of write) {
+      await this.parts.suggester.accept(path, suggestion);
+      this.parts.status.flash(this.parts.strings.linkedTo(suggestion.target.name));
+    }
+    this.show(path, view, show);
   }
 
   /**
