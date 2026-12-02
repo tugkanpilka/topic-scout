@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "properties": {
+    "merges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "keep": {
+            "type": "string",
+            "description": "An entry id, like t4."
+          },
+          "absorb": {
+            "type": "string",
+            "description": "The entry that goes into the kept one."
+          }
+        },
+        "required": [
+          "keep",
+          "absorb"
+        ]
+      }
+    },
+    "moves": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entry": {
+            "type": "string",
+            "description": "An entry id, like t4."
+          },
+          "under": {
+            "type": "string",
+            "description": "The entry it goes under; empty to make it a top-level page."
+          }
+        },
+        "required": [
+          "entry",
+          "under"
+        ]
+      }
+    },
+    "new_sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "under": {
+            "type": "string",
+            "description": "An entry id, like t4."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of notes filed directly under that entry, like n12."
+          }
+        },
+        "required": [
+          "under",
+          "title",
+          "description",
+          "notes"
+        ]
+      }
+    }
+  },
+  "required": [
+    "merges",
+    "moves",
+    "new_sections"
+  ]
+}
