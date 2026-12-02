@@ -33,8 +33,9 @@ page's `description` and `aliases` properties help the model recognise it.
    - **Ollama**, a model on your own computer, no key:
      install from <https://ollama.com/download>, then `ollama pull qwen3:8b`
 2. Install and turn on Topic Scout under **Settings → Community plugins**.
-3. In **Settings → Topic Scout**, pick the service and paste its key. Each
-   service keeps its own key and model, so you can switch back and forth.
+3. In **Settings → Topic Scout**, pick the service and choose or add its key
+   in Obsidian's keychain. Each service keeps its own key and model, so you
+   can switch back and forth.
 
 ## Commands
 
@@ -50,12 +51,12 @@ page's `description` and `aliases` properties help the model recognise it.
   Ollama nothing leaves your computer.
 - Nothing is sent anywhere else. There is no account, no telemetry and no
   payment.
-- Your keys and the "Not This" memory are stored in the plugin's data in your
-  vault (`.obsidian/plugins/topic-scout/data.json`).
+- Your keys are kept in Obsidian's keychain. The "Not This" memory is stored
+  in the plugin's data in your vault (`.obsidian/plugins/topic-scout/data.json`).
 - The AI service may charge for its use under your own account.
 
 The plugin speaks English and Turkish, following Obsidian's language. It runs
-on desktop only for now.
+on desktop only for now, and needs Obsidian 1.13.2 or later.
 
 ## Development
 

@@ -1,7 +1,8 @@
-import { PluginSettingTab, Setting } from 'obsidian';
-import type { App, Plugin } from 'obsidian';
+import { PluginSettingTab } from 'obsidian';
+import type { App, Plugin, SettingDefinitionItem } from 'obsidian';
 
 import { PROVIDERS, PROVIDER_INFO, isProvider } from '../../llm/modelChoice';
+import type { Provider } from '../../llm/modelChoice';
 import type { SettingsStrings } from './i18n';
 import type { PluginSettings } from './settings';
 
@@ -11,10 +12,15 @@ export interface SettingsStore {
   save(patch: Partial<PluginSettings>): Promise<void>;
 }
 
+/** Control keys that hold one value per service: `key.gemini`, `model.ollama`. */
+const KEY_PREFIX = 'key.';
+const MODEL_PREFIX = 'model.';
+
 /**
- * The plugin's settings: which AI service, the person's own key, the model, the
- * topic folder and the verbose log. Each row says in one plain sentence what
- * it does; the top says where notes go, since that is the first question.
+ * The plugin's settings, declared so Obsidian draws them and finds them in
+ * its settings search: which AI service, its key (kept in Obsidian's
+ * keychain), its model, the topic folder and the verbose log. Each service
+ * has its own key and model rows; only the chosen service's are shown.
  */
 export class TopicScoutSettingTab extends PluginSettingTab {
   constructor(
@@ -26,115 +32,78 @@ export class TopicScoutSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  override display(): void {
-    this.containerEl.empty();
-    this.containerEl.createEl('p', { text: this.strings.intro });
-    this.containerEl.createEl('p', { text: this.strings.privacy, cls: 'setting-item-description' });
-    this.providerRow();
-    if (PROVIDER_INFO[this.store.current().provider].needsKey) this.keyRow();
-    else this.serverRow();
-    this.modelRow();
-    this.folderRow();
-    this.verboseRow();
+  override getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      { name: this.strings.intro, desc: this.strings.privacy },
+      this.providerItem(),
+      ...PROVIDERS.flatMap((provider) => this.serviceItems(provider)),
+      { name: this.strings.folderName, desc: this.strings.folderDesc, control: { type: 'folder', key: 'topicFolder' } },
+      { name: this.strings.verboseName, desc: this.strings.verboseDesc, control: { type: 'toggle', key: 'verboseLog' } },
+    ];
   }
 
-  private providerRow(): void {
-    new Setting(this.containerEl)
-      .setName(this.strings.providerName)
-      .setDesc(this.strings.providerDesc)
-      .addDropdown((dropdown) => {
-        PROVIDERS.forEach((provider) => dropdown.addOption(provider, PROVIDER_INFO[provider].label));
-        dropdown.setValue(this.store.current().provider).onChange((value) => void this.switchTo(value));
-      });
+  override getControlValue(key: string): unknown {
+    const settings = this.store.current();
+    const service = serviceOf(key);
+    if (service && key.startsWith(KEY_PREFIX)) return settings.keySecrets[service] ?? '';
+    if (service) return settings.models[service] ?? '';
+    return settings[key as keyof PluginSettings];
   }
 
-  /** Another service shows its own key, model and key page, so the tab is drawn again. */
-  private async switchTo(value: string): Promise<void> {
-    if (!isProvider(value)) return;
-    await this.store.save({ provider: value });
-    this.display();
+  override async setControlValue(key: string, value: unknown): Promise<void> {
+    await this.store.save(this.patchFor(key, value));
+    if (key === 'provider') this.refreshDomState();
   }
 
-  private keyRow(): void {
-    const { provider, apiKeys } = this.store.current();
+  private providerItem(): SettingDefinitionItem {
+    const options = Object.fromEntries(PROVIDERS.map((provider) => [provider, PROVIDER_INFO[provider].label]));
+    return { name: this.strings.providerName, desc: this.strings.providerDesc, control: { type: 'dropdown', key: 'provider', options } };
+  }
+
+  /** The rows of one service, shown only while it is the chosen one. */
+  private serviceItems(provider: Provider): SettingDefinitionItem[] {
+    const visible = () => this.store.current().provider === provider;
     const info = PROVIDER_INFO[provider];
-    const desc = createFragment((fragment) => {
-      fragment.appendText(this.strings.keyDesc(info.label));
-      linkTo(fragment, info.setupUrl);
-    });
-    new Setting(this.containerEl)
-      .setName(this.strings.keyName)
-      .setDesc(desc)
-      .addText((text) => {
-        text.inputEl.type = 'password';
-        text.setValue(apiKeys[provider] ?? '').onChange((value) => this.saveKey(value));
-      });
+    const access: SettingDefinitionItem = info.needsKey
+      ? { name: this.strings.keyName, desc: linked(this.strings.keyDesc(info.label), info.setupUrl), visible, control: { type: 'secret', key: `${KEY_PREFIX}${provider}` } }
+      : { name: this.strings.serverName, desc: linked(this.strings.serverDesc, info.setupUrl), visible, control: { type: 'text', key: 'ollamaUrl' } };
+    const model: SettingDefinitionItem = {
+      name: this.strings.modelName,
+      desc: this.strings.modelDesc(info.defaultModel),
+      visible,
+      control: { type: 'text', key: `${MODEL_PREFIX}${provider}`, placeholder: info.defaultModel },
+    };
+    return [access, model];
   }
 
-  /** A service on this computer has no key; it has an address instead. */
-  private serverRow(): void {
-    const desc = createFragment((fragment) => {
-      fragment.appendText(this.strings.serverDesc);
-      linkTo(fragment, PROVIDER_INFO[this.store.current().provider].setupUrl);
-    });
-    new Setting(this.containerEl)
-      .setName(this.strings.serverName)
-      .setDesc(desc)
-      .addText((text) =>
-        text.setValue(this.store.current().ollamaUrl).onChange((value) => this.store.save({ ollamaUrl: value.trim() })),
-      );
-  }
-
-  private modelRow(): void {
-    const { provider, models } = this.store.current();
-    const fallback = PROVIDER_INFO[provider].defaultModel;
-    new Setting(this.containerEl)
-      .setName(this.strings.modelName)
-      .setDesc(this.strings.modelDesc(fallback))
-      .addText((text) =>
-        text.setPlaceholder(fallback).setValue(models[provider] ?? '').onChange((value) => this.saveModel(value)),
-      );
-  }
-
-  /** The key is kept under the service it belongs to. */
-  private saveKey(value: string): Promise<void> {
-    const { provider, apiKeys } = this.store.current();
-    return this.store.save({ apiKeys: { ...apiKeys, [provider]: value.trim() } });
-  }
-
-  /** An empty model means the service's default. */
-  private saveModel(value: string): Promise<void> {
-    const { provider, models } = this.store.current();
-    return this.store.save({ models: { ...models, [provider]: value.trim() } });
-  }
-
-  private folderRow(): void {
-    new Setting(this.containerEl)
-      .setName(this.strings.folderName)
-      .setDesc(this.strings.folderDesc)
-      .addText((text) =>
-        text.setValue(this.store.current().topicFolder).onChange((value) => this.saveFolder(value)),
-      );
-  }
-
-  private verboseRow(): void {
-    new Setting(this.containerEl)
-      .setName(this.strings.verboseName)
-      .setDesc(this.strings.verboseDesc)
-      .addToggle((toggle) =>
-        toggle.setValue(this.store.current().verboseLog).onChange((value) => this.store.save({ verboseLog: value })),
-      );
-  }
-
-  /** A folder is kept without slashes at its ends; an empty one keeps the old folder. */
-  private saveFolder(value: string): Promise<void> {
-    const folder = value.trim().replace(/^\/+|\/+$/g, '');
-    return folder ? this.store.save({ topicFolder: folder }) : Promise.resolve();
+  /** The settings change one control's value makes. */
+  private patchFor(key: string, value: unknown): Partial<PluginSettings> {
+    const settings = this.store.current();
+    const service = serviceOf(key);
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (service && key.startsWith(KEY_PREFIX)) return { keySecrets: { ...settings.keySecrets, [service]: text } };
+    if (service) return { models: { ...settings.models, [service]: text } };
+    return key === 'topicFolder' ? folderPatch(text) : ({ [key]: value } as Partial<PluginSettings>);
   }
 }
 
-/** A link shown as its host and path: "aistudio.google.com/apikey". */
-function linkTo(fragment: DocumentFragment, url: string): void {
-  const { host, pathname } = new URL(url);
-  fragment.createEl('a', { text: host + pathname, href: url });
+/** A folder is kept without slashes at its ends; an empty one keeps the old folder. */
+function folderPatch(text: string): Partial<PluginSettings> {
+  const folder = text.replace(/^\/+|\/+$/g, '');
+  return folder ? { topicFolder: folder } : {};
+}
+
+/** The service a per-service control key names, if it is one. */
+function serviceOf(key: string): Provider | undefined {
+  const name = key.startsWith(KEY_PREFIX) ? key.slice(KEY_PREFIX.length) : key.startsWith(MODEL_PREFIX) ? key.slice(MODEL_PREFIX.length) : '';
+  return isProvider(name) ? name : undefined;
+}
+
+/** A description that ends in a link shown as its host and path: "aistudio.google.com/apikey". */
+function linked(text: string, url: string): DocumentFragment {
+  return createFragment((fragment) => {
+    const { host, pathname } = new URL(url);
+    fragment.appendText(text);
+    fragment.createEl('a', { text: host + pathname, href: url });
+  });
 }

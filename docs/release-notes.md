@@ -1,3 +1,3 @@
-- Topic pages are found by walking only the topic folder, never the whole vault.
-- The build and its files are attested, so their origin can be checked.
-- The project now installs with npm.
+- Settings use Obsidian's own settings layout, so they show up in its settings search.
+- API keys are kept in Obsidian's keychain instead of the plugin's data. Keys saved by an earlier version move there on their own.
+- Needs Obsidian 1.13.2 or later.

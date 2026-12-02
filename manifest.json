@@ -1,8 +1,8 @@
 {
   "id": "topic-scout",
   "name": "Topic Scout",
-  "version": "0.1.1",
-  "minAppVersion": "1.4.0",
+  "version": "0.1.2",
+  "minAppVersion": "1.13.2",
   "description": "Suggests a topic page for each paragraph as you write and links it in one click, with your own AI key or a local model.",
   "author": "Tuğkan Pilka",
   "isDesktopOnly": true,

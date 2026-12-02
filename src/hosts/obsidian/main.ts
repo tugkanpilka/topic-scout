@@ -7,6 +7,7 @@ import { Suggester } from '../../app/suggester';
 import { TraceLog, formatTrace } from '../../app/trace';
 import type { Suggestion } from '../../core/model';
 import { createLanguageModel } from '../../llm/modelChoice';
+import type { Provider } from '../../llm/modelChoice';
 import { maybeLines } from './editor/maybeLine';
 import { openSuggestionMenu } from './editor/menu';
 import { pauseTrigger } from './editor/trigger';
@@ -18,7 +19,7 @@ import { PluginDataMemory } from './memory/pluginDataMemory';
 import { pluginDataFile } from './pluginData';
 import type { DataFile } from './memory/pluginDataMemory';
 import { Runner } from './runner';
-import { choiceOf, defaultSettings, isReady, settingsFrom } from './settings';
+import { choiceOf, defaultSettings, isReady, plainKeysIn, secretIdFor, settingsFrom } from './settings';
 import type { PluginSettings } from './settings';
 import { TopicScoutSettingTab } from './settingsTab';
 import type { SettingsStore } from './settingsTab';
@@ -52,22 +53,53 @@ export default class TopicScoutPlugin extends Plugin {
   private async loadSettings(): Promise<void> {
     const saved = (await this.dataFile.read()).settings;
     this.choices = settingsFrom(saved, defaultSettings(this.strings.topicFolder));
+    await this.moveKeysToKeychain(plainKeysIn(saved));
   }
+
+  /**
+   * Keys older versions kept in plain text go into Obsidian's keychain once;
+   * the settings are then saved without them.
+   */
+  private async moveKeysToKeychain(plainKeys: Partial<Record<Provider, string>>): Promise<void> {
+    const entries = Object.entries(plainKeys) as [Provider, string][];
+    if (entries.length === 0) return;
+    const keySecrets = { ...this.choices.keySecrets };
+    for (const [provider, key] of entries) {
+      this.app.secretStorage.setSecret(secretIdFor(provider), key);
+      keySecrets[provider] ??= secretIdFor(provider);
+    }
+    await this.settingsStore().save({ keySecrets });
+  }
+
+  /** Reads a key from Obsidian's keychain. */
+  private readonly secretOf = (id: string): string | null => this.app.secretStorage.getSecret(id);
 
   private buildRunner(): Runner {
     const workspace = new ObsidianWorkspace(this.app, () => this.choices.topicFolder);
     const ports = { workspace, model: this.languageModel(), memory: new PluginDataMemory(this.dataFile) };
+    const suggester = new Suggester(ports, this.traces);
+    return new Runner({
+      workspace,
+      suggester,
+      status: this.buildStatus(),
+      strings: this.strings,
+      apiKey: () => choiceOf(this.choices, this.secretOf).apiKey,
+      isReady: () => isReady(this.choices, this.secretOf),
+    });
+  }
+
+  /** The status bar item; clicking it opens the last run. */
+  private buildStatus(): Status {
     const status = new Status(this.addStatusBarItem(), this.strings);
     status.el.addClass('mod-clickable');
     status.el.addEventListener('click', () => this.showLastRun());
-    const suggester = new Suggester(ports, this.traces);
-    return new Runner({ workspace, suggester, status, strings: this.strings, apiKey: () => choiceOf(this.choices).apiKey, isReady: () => isReady(this.choices) });
+    return status;
   }
 
   /** Built anew on each request from the current settings, so a changed key or model counts at once. */
   private languageModel(): LanguageModel {
     return {
-      generateJson: (request) => createLanguageModel(choiceOf(this.choices), obsidianPost).generateJson(request),
+      generateJson: (request) => createLanguageModel(choiceOf(this.choices, this.secretOf), obsidianPost).generateJson(request),
     };
   }
 
