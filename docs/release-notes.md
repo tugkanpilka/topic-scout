@@ -1,3 +1,3 @@
-Internal tidy-up, no change in behaviour:
-- The rules for the topic page's text (quotes, the Notes part, block ids) now live in one pure module.
-- Every change to a line of your notes goes through one writer: the open editor when the file is open, the file on disk otherwise.
+Two fixes from a hands-on test:
+- A line written right under a linked one no longer shows the plugin's block id (`^ts-…`) as text. The two lines form one paragraph, and the id moves to its last line.
+- A note open in reading view is changed on disk, so the change is saved and shown. Before, it went into the hidden editor and was lost.

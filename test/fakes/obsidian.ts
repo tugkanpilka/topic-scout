@@ -35,10 +35,16 @@ export class TFolder extends TAbstractFile {
 }
 
 export class MarkdownView {
+  mode: 'source' | 'preview' = 'source';
+
   constructor(
     public file: TFile,
     public editor: FakeEditor,
   ) {}
+
+  getMode(): 'source' | 'preview' {
+    return this.mode;
+  }
 }
 
 /** An open editor on one file: what it holds is what the file holds, written through at once. */
@@ -238,15 +244,18 @@ export function fakeApp(): {
   metadataCache: FakeMetadataCache;
   workspace: unknown;
   fileManager: unknown;
-  openEditor: (path: string) => FakeEditor;
+  openEditor: (path: string, mode?: 'source' | 'preview') => FakeEditor;
 } {
   const metadataCache = new FakeMetadataCache();
   const vault = new FakeVault(metadataCache);
   const views: MarkdownView[] = [];
-  const openEditor = (path: string) => {
-    vault.openPaths.add(path);
+  const openEditor = (path: string, mode: 'source' | 'preview' = 'source') => {
+    // In reading view Obsidian follows the disk, so a disk write is safe there.
+    if (mode === 'source') vault.openPaths.add(path);
     const editor = new FakeEditor(vault, path);
-    views.push(new MarkdownView(vault.getAbstractFileByPath(path) as TFile, editor));
+    const view = new MarkdownView(vault.getAbstractFileByPath(path) as TFile, editor);
+    view.mode = mode;
+    views.push(view);
     return editor;
   };
   return {

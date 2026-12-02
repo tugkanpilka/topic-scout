@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyEdit, blockIdFor, blockIdOf, linkEdits, unusedBlockId, withoutBlockId } from '../../../src/core/page/blockIds';
+import { applyEdit, blockIdFor, blockIdOf, linkEdits, strayIdLines, unusedBlockId, withoutBlockId } from '../../../src/core/page/blockIds';
 
 describe('block ids', () => {
   it('reads and drops a trailing block id only', () => {
@@ -17,6 +17,12 @@ describe('block ids', () => {
   it('keeps a copy number, so two identical paragraphs never share an id', () => {
     expect(blockIdFor('0123abcd4567ef#2')).toBe('ts-0123abcd-2');
     expect(blockIdFor('0123abcd4567ef#3')).not.toBe(blockIdFor('0123abcd4567ef#2'));
+  });
+
+  it("finds the plugin's own ids that are no longer on their block's last line", () => {
+    const lines = ['a ^ts-1', 'b ^own', 'c ^ts-2', 'd ^ts-3'];
+    const blocks = [{ line: 0, end: 2 }, { line: 1, end: 2 }, { line: 2, end: 2 }, { line: 3, end: 3 }];
+    expect(strayIdLines(lines, blocks)).toEqual([0]);
   });
 
   it('picks the next free id when the file already uses one', () => {

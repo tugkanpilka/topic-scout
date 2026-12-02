@@ -14,11 +14,15 @@ export interface FileChange {
   inText: (text: string) => string;
 }
 
-/** The editor showing this file, when it is open. */
+/**
+ * The editor showing this file, when it is open for editing. A file open in
+ * reading view counts as closed: its hidden editor's changes are not saved,
+ * so the change goes to disk and the view follows.
+ */
 export function openEditorOf(app: App, path: string): Editor | undefined {
   for (const leaf of app.workspace.getLeavesOfType('markdown')) {
     const view = leaf.view;
-    if (view instanceof MarkdownView && view.file?.path === path) return view.editor;
+    if (view instanceof MarkdownView && view.file?.path === path && view.getMode() === 'source') return view.editor;
   }
   return undefined;
 }

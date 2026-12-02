@@ -33,6 +33,18 @@ export function blockIdFor(noteId: string): string {
   return copy ? `${base}-${copy.replace(NOT_ID_CHARACTER, '-')}` : base;
 }
 
+/**
+ * Lines that hold one of the plugin's own ids where it no longer counts:
+ * not on the last line of its block. It happens when a line is written right
+ * under a linked one, so two paragraphs become one; Obsidian then shows the
+ * id as text. Quotes point at the block's last line, so the id can go.
+ */
+export function strayIdLines(lines: string[], blocks: { line: number; end: number }[]): number[] {
+  return blocks
+    .filter((block) => block.line !== block.end && blockIdOf(lines[block.line] ?? '')?.startsWith(PREFIX))
+    .map((block) => block.line);
+}
+
 /** `wanted`, or `wanted-2`, `wanted-3`… when the file already uses it. */
 export function unusedBlockId(wanted: string, used: ReadonlySet<string>): string {
   let id = wanted;

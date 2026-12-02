@@ -2,7 +2,7 @@ import type { App, Editor } from 'obsidian';
 import { TFile } from 'obsidian';
 
 import { fingerprint } from '../../../core/fingerprint';
-import { blockIdFor, blockIdOf, unusedBlockId } from '../../../core/page/blockIds';
+import { blockIdFor, blockIdOf, strayIdLines, unusedBlockId, withoutBlockId } from '../../../core/page/blockIds';
 import { changeFile, currentText } from '../workspace/openFiles';
 import { plainText, readBlocks, toNotes } from '../workspace/paragraphs';
 import { partsOf } from '../../../core/page/sourceLine';
@@ -47,8 +47,10 @@ export class LinkedNotes {
   }
 
   private async inFile(file: TFile, topicPath: string): Promise<NoteRef[]> {
-    const found = this.linkedLines(await this.textOf(file), file.path, topicPath);
+    const text = await this.textOf(file);
+    const found = this.linkedLines(text, file.path, topicPath);
     await this.addMissingIds(file, found.filter((entry) => entry.missing));
+    await this.dropStrayIds(file, strayIdLines(text.split('\n'), readBlocks(text)));
     const day = dayFromName(file.basename) ?? new Date(file.stat.ctime);
     const linkPath = file.path.replace(/\.md$/, '');
     return found.map((entry) => ({ linkPath, blockId: entry.blockId, day, line: entry.line, text: entry.text, words: entry.words, textKey: entry.id }));
@@ -81,6 +83,27 @@ export class LinkedNotes {
     const ends = onePerBlock(missing);
     await changeFile(this.app, file, { inEditor: (editor) => idsInEditor(editor, ends), inText: (text) => withIds(text, ends) });
   }
+
+  /** Takes the plugin's ids off lines where they no longer count (see `strayIdLines`). */
+  private async dropStrayIds(file: TFile, stray: number[]): Promise<void> {
+    if (stray.length === 0) return;
+    await changeFile(this.app, file, { inEditor: (editor) => strayInEditor(editor, stray), inText: (text) => withoutStray(text, stray) });
+  }
+}
+
+/** Never on the line being typed, like new ids. */
+function strayInEditor(editor: Editor, stray: number[]): void {
+  const typing = editor.getCursor().line;
+  for (const line of stray.filter((index) => index !== typing)) {
+    const old = editor.getLine(line);
+    editor.replaceRange('', { line, ch: withoutBlockId(old).length }, { line, ch: old.length });
+  }
+}
+
+function withoutStray(text: string, stray: number[]): string {
+  const lines = text.split('\n');
+  for (const index of stray) lines[index] = withoutBlockId(lines[index] ?? '');
+  return lines.join('\n');
 }
 
 /**
