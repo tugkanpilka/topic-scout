@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "properties": {
+    "paragraphs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Ids of the notes the sentence rests on, like n3."
+                }
+              },
+              "required": [
+                "text",
+                "notes"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sentences"
+        ]
+      }
+    }
+  },
+  "required": [
+    "paragraphs"
+  ]
+}

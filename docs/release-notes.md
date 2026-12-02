@@ -1,3 +1,3 @@
-- Settings use Obsidian's own settings layout, so they show up in its settings search.
-- API keys are kept in Obsidian's keychain instead of the plugin's data. Keys saved by an earlier version move there on their own.
-- Needs Obsidian 1.13.2 or later.
+- Links on its own: a paragraph about an existing topic is linked without a click (Settings, on by default). Undo with Ctrl+Z; an undone link is never suggested again. New pages are still offered as a "Maybe" line unless you allow them too.
+- Topic pages gather their notes: each topic page gets a "Notes" part that quotes every paragraph linked to it, newest first, with a link back. Your own text on the page is never touched.
+- Edit this page: a command on a topic page proposes new sections for notes about one sub-subject, and a short summary whose sentences link to their notes. Nothing changes until you choose Apply.

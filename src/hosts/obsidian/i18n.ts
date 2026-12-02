@@ -21,11 +21,15 @@ export interface Strings {
   /** The caption's quiet start, before the action: "Maybe: ". */
   maybe: string;
   linkTo: (name: string) => string;
+  /** On the status bar for a moment after a link is written on its own. */
+  linkedTo: (name: string) => string;
   notThis: string;
   /** A menu label for a topic that has no page yet: where the page will be made. */
   newPageIn: (place: string) => string;
   /** The default topic folder for this language. */
   topicFolder: string;
+  /** The heading of the "Notes" part on a topic page. */
+  notesHeading: string;
   findTopicsCommand: string;
   showLastRunCommand: string;
   statusWorking: string;
@@ -34,6 +38,8 @@ export interface Strings {
   errors: Record<ErrorKind, string>;
   noKeyNotice: string;
   lastRun: LastRunStrings;
+  pageEdit: PageEditStrings;
+  editPageCommand: string;
   settings: SettingsStrings;
 }
 
@@ -43,6 +49,17 @@ export interface LastRunStrings {
   copied: string;
   staysLocal: string;
   noRun: string;
+}
+
+/** The words of "Edit this page" and its preview. */
+export interface PageEditStrings {
+  title: (page: string) => string;
+  newSections: string;
+  summary: string;
+  apply: string;
+  cancel: string;
+  nothing: string;
+  done: string;
 }
 
 export interface SettingsStrings {
@@ -61,6 +78,12 @@ export interface SettingsStrings {
   modelDesc: (defaultModel: string) => string;
   folderName: string;
   folderDesc: string;
+  gatherName: string;
+  gatherDesc: string;
+  autoLinkName: string;
+  autoLinkDesc: string;
+  autoCreateName: string;
+  autoCreateDesc: string;
   verboseName: string;
   verboseDesc: string;
 }
@@ -92,15 +115,27 @@ const TR_ERRORS: Record<ErrorKind, string> = {
 const EN: Strings = {
   maybe: 'Maybe: ',
   linkTo: (name) => `Link to ${name}`,
+  linkedTo: (name) => `Linked to ${name}`,
   notThis: 'Not This',
   newPageIn: (place) => `New page in ${place}`,
   topicFolder: 'Topics',
+  notesHeading: 'Notes',
   findTopicsCommand: 'Find topics for this note',
   showLastRunCommand: 'Show the last run',
   statusWorking: `${PLUGIN_NAME} …`,
   statusError: `${PLUGIN_NAME} ⚠`,
   errors: EN_ERRORS,
   noKeyNotice: `${PLUGIN_NAME} needs a key for the AI service you picked. Add one in its settings.`,
+  editPageCommand: 'Edit this page: sections and summary',
+  pageEdit: {
+    title: (page) => `Edit ${page}`,
+    newSections: 'New sections',
+    summary: 'Summary',
+    apply: 'Apply',
+    cancel: 'Cancel',
+    nothing: 'Nothing to change on this page.',
+    done: 'Page updated.',
+  },
   lastRun: {
     title: 'The last run',
     copy: 'Copy',
@@ -121,6 +156,12 @@ const EN: Strings = {
     modelDesc: (defaultModel) => `The model that reads your notes. Empty means ${defaultModel}.`,
     folderName: 'Topic folder',
     folderDesc: 'Topic pages live in this folder. New pages are made here.',
+    gatherName: 'Gather notes on topic pages',
+    gatherDesc: 'Each topic page gets a "Notes" part that shows every paragraph linked to it, newest first. Your own text on the page is never touched.',
+    autoLinkName: 'Link on its own',
+    autoLinkDesc: 'Links a paragraph to an existing topic page without asking. Undo with Ctrl+Z; an undone link is never suggested again.',
+    autoCreateName: 'Open new pages on its own',
+    autoCreateDesc: 'Also opens a page for a topic that has none. Off: new pages are offered as a "Maybe" line.',
     verboseName: 'Verbose log',
     verboseDesc: 'Writes every step of every run to the developer console.',
   },
@@ -129,15 +170,27 @@ const EN: Strings = {
 const TR: Strings = {
   maybe: 'Belki: ',
   linkTo: (name) => `${name} sayfasına bağla`,
+  linkedTo: (name) => `${name} sayfasına bağlandı`,
   notThis: 'Bu değil',
   newPageIn: (place) => `${place} içinde yeni sayfa`,
   topicFolder: 'Konular',
+  notesHeading: 'Notlar',
   findTopicsCommand: 'Bu notun konularını bul',
   showLastRunCommand: 'Son çalışmayı göster',
   statusWorking: `${PLUGIN_NAME} …`,
   statusError: `${PLUGIN_NAME} ⚠`,
   errors: TR_ERRORS,
   noKeyNotice: `Konu önerebilmek için seçtiğiniz yapay zekâ hizmetinin anahtarı gerekiyor. ${PLUGIN_NAME} ayarlarından ekleyin.`,
+  editPageCommand: 'Bu sayfayı düzenle: bölümler ve özet',
+  pageEdit: {
+    title: (page) => `${page} sayfasını düzenle`,
+    newSections: 'Yeni bölümler',
+    summary: 'Özet',
+    apply: 'Uygula',
+    cancel: 'Vazgeç',
+    nothing: 'Bu sayfada değiştirilecek bir şey yok.',
+    done: 'Sayfa güncellendi.',
+  },
   lastRun: {
     title: 'Son çalışma',
     copy: 'Kopyala',
@@ -158,6 +211,12 @@ const TR: Strings = {
     modelDesc: (defaultModel) => `Notlarınızı okuyan model. Boş bırakırsanız ${defaultModel} kullanılır.`,
     folderName: 'Konu klasörü',
     folderDesc: 'Konu sayfaları bu klasörde durur. Yeni sayfalar buraya açılır.',
+    gatherName: 'Notları konu sayfalarında topla',
+    gatherDesc: 'Her konu sayfasına, ona bağlı her paragrafı yeniden eskiye gösteren bir "Notlar" bölümü eklenir. Sayfaya kendi yazdıklarınıza dokunulmaz.',
+    autoLinkName: 'Kendiliğinden bağla',
+    autoLinkDesc: 'Paragrafı sormadan var olan bir konu sayfasına bağlar. Ctrl+Z ile geri alınır; geri alınan bağlantı bir daha önerilmez.',
+    autoCreateName: 'Yeni sayfaları da kendiliğinden aç',
+    autoCreateDesc: 'Sayfası olmayan bir konu için de sayfa açar. Kapalıysa yeni sayfalar "Belki" satırıyla önerilir.',
     verboseName: 'Ayrıntılı kayıt',
     verboseDesc: 'Her çalışmanın her adımını geliştirici konsoluna yazar.',
   },

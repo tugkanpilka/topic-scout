@@ -95,3 +95,14 @@ export interface PromptRequest {
   /** A JSON Schema the reply must follow. */
   schema: Record<string, unknown>;
 }
+
+/** One note shown on a topic page, oldest first. `sectionId` is the section it is filed under, absent when filed on the page itself. */
+export interface PageNote { id: string; day?: string; text: string; sectionId?: string }
+/** A topic page as the page editor and the summary see it. */
+export interface PageView { topic: Topic; sections: Topic[]; notes: PageNote[] }
+/** A new section the editor proposes under the page, with the notes that move into it. */
+export interface SectionPlan { name: string; description: string; noteIds: string[] }
+export interface PageEditPlan { newSections: SectionPlan[]; dropped: string[] }
+/** One summary sentence and the notes it rests on. */
+export interface SummarySentence { text: string; noteIds: string[] }
+export interface PageSummary { paragraphs: SummarySentence[][]; dropped: string[] }

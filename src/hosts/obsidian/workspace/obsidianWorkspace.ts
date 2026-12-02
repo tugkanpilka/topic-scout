@@ -5,7 +5,8 @@ import { WorkspaceError } from '../../../app/errors';
 import type { Workspace } from '../../../app/ports';
 import type { Note, Topic } from '../../../core/model';
 
-import { lineOfNote, readBlocks, toNotes, withLinkAppended } from './paragraphs';
+import { blockIdFor, linkEdits } from './blockIds';
+import { placeOfNote, readBlocks, toNotes, withLinkAppended } from './paragraphs';
 import { isTopicPath, topicFileContent, topicPath, topicsFrom } from './topicFiles';
 import type { TopicFile } from './topicFiles';
 
@@ -114,8 +115,11 @@ export class ObsidianWorkspace implements Workspace {
 
 /** Into the open editor, so the person's cursor and undo history stay where they were. */
 function appendInEditor(editor: Editor, noteId: string, linkText: string): void {
-  const line = lineOfNote(editor.getValue(), noteId);
-  if (line === undefined) throw new WorkspaceError('stale', `The note ${noteId} is no longer there.`);
-  const text = editor.getLine(line);
-  editor.replaceRange(` ${linkText}`, { line, ch: text.trimEnd().length }, { line, ch: text.length });
+  const place = placeOfNote(editor.getValue(), noteId);
+  if (!place) throw new WorkspaceError('stale', `The note ${noteId} is no longer there.`);
+  const lines = editor.getValue().split('\n');
+  // Each edit is an insertion, latest first, so the caret on those lines stays put.
+  for (const edit of linkEdits(lines, place, linkText, blockIdFor(noteId))) {
+    editor.replaceRange(edit.text, { line: edit.line, ch: edit.at });
+  }
 }

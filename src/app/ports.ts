@@ -1,4 +1,4 @@
-import type { MemorySnapshot, Note, PromptRequest, Topic } from '../core/model';
+import type { MemorySnapshot, Note, PageSummary, PageView, PromptRequest, Topic } from '../core/model';
 
 /**
  * The application's three doors to the outside. Each says what is needed,
@@ -27,4 +27,20 @@ export interface Workspace {
 export interface Memory {
   load(): Promise<MemorySnapshot>;
   save(snapshot: MemorySnapshot): Promise<void>;
+}
+
+/**
+ * A topic page as a whole: what the page editor reads and changes. Kept apart
+ * from `Workspace`, which serves the suggestions, so neither asks more of an
+ * adapter than its job needs.
+ */
+export interface PageStore {
+  /** The page, its sections, and every note linked to them. Note ids are the store's own. */
+  readPage(topicId: string): Promise<PageView>;
+  /** Opens a section page under `parentId` and returns its id. */
+  createTopic(topic: { name: string; description: string }, parentId?: string): Promise<string>;
+  /** Points the note's link from one topic to another, leaving the rest of the note as it is. */
+  relink(noteId: string, fromTopicId: string, toTopicId: string): Promise<void>;
+  /** Puts the summary at the top of the page, each sentence with links to its notes. */
+  writeSummary(topicId: string, summary: PageSummary): Promise<void>;
 }

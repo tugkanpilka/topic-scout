@@ -25,6 +25,12 @@ import { TopicScoutSettingTab } from './settingsTab';
 import type { SettingsStore } from './settingsTab';
 import { Status } from './status';
 import { ObsidianWorkspace } from './workspace/obsidianWorkspace';
+import { isTopicPath } from './workspace/topicFiles';
+import { LinkedNotes } from './pages/linkedNotes';
+import { NotesKeeper } from './pages/notesKeeper';
+import { ObsidianPageStore } from './pages/obsidianPageStore';
+import { PageEditFlow } from './pageEditFlow';
+import { PageEditor } from '../../app/pageEditor';
 
 /**
  * The plugin's entry point: every part is built and wired here by hand
@@ -39,15 +45,42 @@ export default class TopicScoutPlugin extends Plugin {
     (data) => this.saveData(data),
   );
 
+  private keeper: NotesKeeper | undefined;
+  private status: Status | undefined;
+  private readonly workspace = new ObsidianWorkspace(this.app, () => this.choices.topicFolder);
+
   override async onload(): Promise<void> {
     await this.loadSettings();
-    const runner = this.buildRunner();
+    this.status = this.buildStatus();
+    const runner = this.buildRunner(this.status);
     this.registerEditorExtension([
       pauseTrigger((file, view, lines) => runner.onPause(file, view, lines)),
       maybeLines(this.strings.maybe, (view, suggestion, event) => this.openMenu(runner, view, suggestion, event)),
     ]);
     this.addCommands(runner);
+    this.addEditPageCommand(this.pageEditFlow(this.status));
     this.addSettingTab(new TopicScoutSettingTab(this.app, this, this.settingsStore(), this.strings.settings));
+    this.startNotesKeeper();
+  }
+
+  private startNotesKeeper(): void {
+    this.keeper = this.notesKeeper();
+    this.keeper.start(this);
+  }
+
+  /** Keeps the "Notes" part of every topic page up to date. */
+  private notesKeeper(): NotesKeeper {
+    const isTopicPage = (path: string) => isTopicPath(path, this.choices.topicFolder);
+    const dayFormat = new Intl.DateTimeFormat(moment.locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+    return new NotesKeeper({
+      app: this.app,
+      linkedNotes: new LinkedNotes(this.app, isTopicPage),
+      isTopicPage,
+      topicFolder: () => this.choices.topicFolder,
+      enabled: () => this.choices.gatherNotes,
+      heading: this.strings.notesHeading,
+      formatDay: (day) => dayFormat.format(day),
+    });
   }
 
   private async loadSettings(): Promise<void> {
@@ -74,17 +107,18 @@ export default class TopicScoutPlugin extends Plugin {
   /** Reads a key from Obsidian's keychain. */
   private readonly secretOf = (id: string): string | null => this.app.secretStorage.getSecret(id);
 
-  private buildRunner(): Runner {
-    const workspace = new ObsidianWorkspace(this.app, () => this.choices.topicFolder);
+  private buildRunner(status: Status): Runner {
+    const { workspace } = this;
     const ports = { workspace, model: this.languageModel(), memory: new PluginDataMemory(this.dataFile) };
     const suggester = new Suggester(ports, this.traces);
     return new Runner({
       workspace,
       suggester,
-      status: this.buildStatus(),
+      status,
       strings: this.strings,
       apiKey: () => choiceOf(this.choices, this.secretOf).apiKey,
       isReady: () => isReady(this.choices, this.secretOf),
+      policy: () => this.choices,
     });
   }
 
@@ -123,6 +157,28 @@ export default class TopicScoutPlugin extends Plugin {
     this.addCommand({ id: 'show-last-run', name: this.strings.showLastRunCommand, callback: () => this.showLastRun() });
   }
 
+  /** "Edit this page": new sections and a summary for the open topic page, after a preview. */
+  private pageEditFlow(status: Status): PageEditFlow {
+    const linkedNotes = new LinkedNotes(this.app, (path) => this.workspace.isTopicPage(path));
+    const pages = new ObsidianPageStore(this.app, this.workspace, linkedNotes);
+    const editor = new PageEditor({ pages, model: this.languageModel() }, this.traces);
+    return new PageEditFlow(this.app, editor, status, this.strings);
+  }
+
+  /** Offered only on a topic page. */
+  private addEditPageCommand(flow: PageEditFlow): void {
+    this.addCommand({
+      id: 'edit-page',
+      name: this.strings.editPageCommand,
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || !this.workspace.isTopicPage(file.path)) return false;
+        if (!checking) void flow.run(file);
+        return true;
+      },
+    });
+  }
+
   private showLastRun(): void {
     const run = this.traces.last();
     new LastRunModal(this.app, this.strings.lastRun, run ? formatTrace(run) : undefined).open();
@@ -134,6 +190,8 @@ export default class TopicScoutPlugin extends Plugin {
       save: async (patch: Partial<PluginSettings>) => {
         this.choices = { ...this.choices, ...patch };
         await this.dataFile.writeKey('settings', this.choices);
+        // Turned on later: fill every page now rather than on its next change.
+        if (patch.gatherNotes === true) this.keeper?.refreshAll();
       },
     };
   }

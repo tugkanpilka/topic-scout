@@ -1,3 +1,4 @@
+import { applyEdit, blockIdFor, linkEdits, withoutBlockId } from './blockIds';
 import { WorkspaceError } from '../../../app/errors';
 import { fingerprint } from '../../../core/fingerprint';
 import type { Note, NoteKind } from '../../../core/model';
@@ -21,6 +22,12 @@ export interface Block {
   heading?: string;
   /** `[[target]]` and `[[target|label]]` targets on the line, `#section` cut. */
   links: string[];
+  /**
+   * The last line of the markdown block the line belongs to. Lines written one
+   * under the other with no blank line between are one paragraph to Obsidian,
+   * and only its last line can carry a block id; a list item is its own block.
+   */
+  end: number;
 }
 
 const FRONT_MATTER_FENCE = /^---\s*$/;
@@ -57,6 +64,16 @@ export function readBlocks(markdown: string): Block[] {
   for (let index = frontMatterEnd(lines); index < lines.length; index++) {
     const block = readLine(lines[index] ?? '', index, state);
     if (block) blocks.push(block);
+  }
+  return withParagraphEnds(blocks);
+}
+
+/** Runs of paragraph lines with no gap share their last line as `end`. */
+function withParagraphEnds(blocks: Block[]): Block[] {
+  for (let index = blocks.length - 2; index >= 0; index--) {
+    const block = blocks[index] as Block;
+    const next = blocks[index + 1] as Block;
+    if (block.kind === 'paragraph' && next.kind === 'paragraph' && next.line === block.line + 1) block.end = next.end;
   }
   return blocks;
 }
@@ -98,7 +115,7 @@ function blockOf(line: string, index: number, heading: string | undefined): Bloc
   const unquoted = stripQuote(line);
   if (unquoted.trim() === '') return undefined;
   const { kind, content } = classify(unquoted);
-  const block: Block = { line: index, kind, content, links: linksIn(content) };
+  const block: Block = { line: index, kind, content, links: linksIn(content), end: index };
   if (heading !== undefined) block.heading = heading;
   return block;
 }
@@ -149,7 +166,7 @@ function targetOf(inside: string): string {
  * Embeds are dropped: an image is not words.
  */
 export function plainText(content: string): string {
-  const words = content
+  const words = withoutBlockId(content)
     .replace(TRAILING_LINKS, '')
     .replace(EMBED, ' ')
     .replace(LABELLED_LINK, '$1')
@@ -198,16 +215,25 @@ export function lineOfNote(markdown: string, noteId: string): number | undefined
   return toNotes(readBlocks(markdown), () => undefined).find((placed) => placed.note.id === noteId)?.line;
 }
 
+/** The note's line and the last line of its markdown block, or `undefined` when its words changed. */
+export function placeOfNote(markdown: string, noteId: string): { line: number; end: number } | undefined {
+  const blocks = readBlocks(markdown);
+  const line = toNotes(blocks, () => undefined).find((placed) => placed.note.id === noteId)?.line;
+  const block = blocks.find((candidate) => candidate.line === line);
+  return line === undefined || !block ? undefined : { line, end: block.end };
+}
+
 /**
  * The markdown with ` link` added at the end of the note's line.
  * Throws `WorkspaceError('stale')` when the note is gone.
  */
 export function withLinkAppended(markdown: string, noteId: string, link: string): string {
-  const line = lineOfNote(markdown, noteId);
-  if (line === undefined) throw new WorkspaceError('stale', `The note ${noteId} is no longer there.`);
+  const place = placeOfNote(markdown, noteId);
+  if (!place) throw new WorkspaceError('stale', `The note ${noteId} is no longer there.`);
   const lines = markdown.split('\n');
-  const old = lines[line] ?? '';
-  const carriageReturn = old.endsWith('\r') ? '\r' : '';
-  lines[line] = `${old.trimEnd()} ${link}${carriageReturn}`;
-  return lines.join('\n');
+  const bare = lines.map((line) => line.replace(/\r$/, ''));
+  linkEdits(bare, place, link, blockIdFor(noteId)).forEach((edit) => {
+    bare[edit.line] = applyEdit(bare[edit.line] ?? '', edit);
+  });
+  return bare.map((line, index) => (lines[index]?.endsWith('\r') ? `${line}\r` : line)).join('\n');
 }
