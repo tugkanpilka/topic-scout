@@ -1,14 +1,14 @@
-import type { App, Editor } from 'obsidian';
-import { MarkdownView, TFile } from 'obsidian';
+import type { App } from 'obsidian';
+import { TFile } from 'obsidian';
 
 import type { PageStore, Workspace } from '../../../app/ports';
 import type { PageNote, PageSummary, PageView, Topic } from '../../../core/model';
-import { lineOfNote } from '../workspace/paragraphs';
-import { noteIdOf, partsOfNoteId, relinkLine } from '../workspace/relink';
+import { changeNoteLine } from '../workspace/openFiles';
+import { noteIdOf, partsOfNoteId, relinkLine } from '../../../core/page/relink';
 import type { LinkedNotes } from './linkedNotes';
-import type { NoteRef } from './notesSection';
-import { withMarkedPart } from './notesSection';
-import { summaryBody } from './summarySection';
+import type { NoteRef } from '../../../core/page/notesSection';
+import { withMarkedPart } from '../../../core/page/notesSection';
+import { summaryBody } from '../../../core/page/summarySection';
 
 /**
  * `PageStore` in an Obsidian vault. A page note's id is its note's path and
@@ -40,10 +40,7 @@ export class ObsidianPageStore implements PageStore {
     const file = this.fileAt(path);
     const newLink = this.app.fileManager.generateMarkdownLink(this.fileAt(toTopicId), path);
     const isOld = (target: string) => this.app.metadataCache.getFirstLinkpathDest(target, path)?.path === fromTopicId;
-    const change = (line: string) => relinkLine(line, isOld, newLink);
-    const editor = this.editorOf(path);
-    if (editor) changeLineInEditor(editor, textKey, change);
-    else await this.app.vault.process(file, (text) => changeLineInText(text, textKey, change));
+    await changeNoteLine(this.app, file, textKey, (line) => relinkLine(line, isOld, newLink));
   }
 
   async writeSummary(topicId: string, summary: PageSummary): Promise<void> {
@@ -66,12 +63,6 @@ export class ObsidianPageStore implements PageStore {
     if (!(file instanceof TFile)) throw new Error(`No file at ${path}`);
     return file;
   }
-
-  private editorOf(path: string): Editor | undefined {
-    const views = this.app.workspace.getLeavesOfType('markdown').map((leaf) => leaf.view);
-    const view = views.find((candidate) => candidate instanceof MarkdownView && candidate.file?.path === path);
-    return view instanceof MarkdownView ? view.editor : undefined;
-  }
 }
 
 /** The page's sections and their sections, parents before children. */
@@ -87,20 +78,4 @@ function oldestFirst(a: NoteRef, b: NoteRef): number {
 function pageNoteOf(ref: NoteRef, sectionId: string | undefined): PageNote {
   const day = `${ref.day.getFullYear()}-${String(ref.day.getMonth() + 1).padStart(2, '0')}-${String(ref.day.getDate()).padStart(2, '0')}`;
   return { id: noteIdOf(ref.linkPath, ref.blockId, ref.textKey), day, text: ref.text, sectionId };
-}
-
-/** The note's line found by its key (the fingerprint of its words): a note whose words changed is left alone. */
-function changeLineInText(text: string, textKey: string, change: (line: string) => string): string {
-  const index = lineOfNote(text, textKey);
-  if (index === undefined) return text;
-  const lines = text.split('\n');
-  lines[index] = change(lines[index] ?? '');
-  return lines.join('\n');
-}
-
-function changeLineInEditor(editor: Editor, textKey: string, change: (line: string) => string): void {
-  const index = lineOfNote(editor.getValue(), textKey);
-  if (index === undefined) return;
-  const old = editor.getLine(index);
-  editor.replaceRange(change(old), { line: index, ch: 0 }, { line: index, ch: old.length });
 }

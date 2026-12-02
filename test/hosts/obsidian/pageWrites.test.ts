@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PageWrites } from '../../../src/hosts/obsidian/pages/pageWrites';
-import { editedQuotes, quotedLine } from '../../../src/hosts/obsidian/pages/quotedLine';
+import { editedQuotes, quotedLine } from '../../../src/core/page/quotedLine';
 
 describe('PageWrites', () => {
   it('tells the plugin own write from the person edit, and how recent the edit is', () => {

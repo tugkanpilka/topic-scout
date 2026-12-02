@@ -1,13 +1,14 @@
-import type { App, Editor, Plugin, TAbstractFile } from 'obsidian';
-import { MarkdownView, TFile } from 'obsidian';
+import type { App, Plugin, TAbstractFile } from 'obsidian';
+import { TFile } from 'obsidian';
 
 import { fingerprint } from '../../../core/fingerprint';
-import { lineOfNote, plainText } from '../workspace/paragraphs';
-import { withWords } from '../workspace/sourceLine';
-import { markedPart } from './notesSection';
+import { changeNoteLine } from '../workspace/openFiles';
+import { plainText } from '../workspace/paragraphs';
+import { withWords } from '../../../core/page/sourceLine';
+import { markedPart } from '../../../core/page/notesSection';
 import type { PageWrites } from './pageWrites';
-import type { QuotedLine } from './quotedLine';
-import { editedQuotes, sourcePathOf } from './quotedLine';
+import type { QuotedLine } from '../../../core/page/quotedLine';
+import { editedQuotes, sourcePathOf } from '../../../core/page/quotedLine';
 
 /** How long after the last change to a topic page its edits are carried back. */
 export const SYNC_DELAY_MS = 1500;
@@ -69,31 +70,7 @@ export class BackSync {
   private async carryBack(quote: QuotedLine): Promise<void> {
     const source = this.parts.app.vault.getAbstractFileByPath(sourcePathOf(quote.target));
     if (!(source instanceof TFile)) return;
-    const change = (line: string) => withWords(line, quote.words);
-    const editor = this.editorOf(source.path);
-    if (editor) changeInEditor(editor, quote.key, change);
-    else await this.parts.app.vault.process(source, (text) => changeInText(text, quote.key, change));
+    // The source wins: a line whose words changed meanwhile is left alone.
+    await changeNoteLine(this.parts.app, source, quote.key, (line) => withWords(line, quote.words));
   }
-
-  private editorOf(path: string): Editor | undefined {
-    const views = this.parts.app.workspace.getLeavesOfType('markdown').map((leaf) => leaf.view);
-    const view = views.find((candidate) => candidate instanceof MarkdownView && candidate.file?.path === path);
-    return view instanceof MarkdownView ? view.editor : undefined;
-  }
-}
-
-/** The source's line by its key; a line whose words changed meanwhile is left alone (the source wins). */
-function changeInText(text: string, key: string, change: (line: string) => string): string {
-  const index = lineOfNote(text, key);
-  if (index === undefined) return text;
-  const lines = text.split('\n');
-  lines[index] = change(lines[index] ?? '');
-  return lines.join('\n');
-}
-
-function changeInEditor(editor: Editor, key: string, change: (line: string) => string): void {
-  const index = lineOfNote(editor.getValue(), key);
-  if (index === undefined) return;
-  const old = editor.getLine(index);
-  editor.replaceRange(change(old), { line: index, ch: 0 }, { line: index, ch: old.length });
 }

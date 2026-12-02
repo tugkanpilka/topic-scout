@@ -1,11 +1,12 @@
 import type { App, Editor } from 'obsidian';
-import { MarkdownView, TFile, TFolder, Vault } from 'obsidian';
+import { TFile, TFolder, Vault } from 'obsidian';
 
 import { WorkspaceError } from '../../../app/errors';
 import type { Workspace } from '../../../app/ports';
 import type { Note, Topic } from '../../../core/model';
 
-import { blockIdFor, linkEdits } from './blockIds';
+import { blockIdFor, linkEdits } from '../../../core/page/blockIds';
+import { changeFile, currentText } from './openFiles';
 import { placeOfNote, readBlocks, toNotes, withLinkAppended } from './paragraphs';
 import { isTopicPath, topicFileContent, topicPath, topicsFrom } from './topicFiles';
 import type { TopicFile } from './topicFiles';
@@ -57,12 +58,10 @@ export class ObsidianWorkspace implements Workspace {
 
   async link(documentId: string, noteId: string, topicId: string): Promise<void> {
     const linkText = this.app.fileManager.generateMarkdownLink(this.fileAt(topicId), documentId);
-    const editor = this.openEditor(documentId);
-    if (editor) {
-      appendInEditor(editor, noteId, linkText);
-      return;
-    }
-    await this.app.vault.process(this.fileAt(documentId), (text) => withLinkAppended(text, noteId, linkText));
+    await changeFile(this.app, this.fileAt(documentId), {
+      inEditor: (editor) => appendInEditor(editor, noteId, linkText),
+      inText: (text) => withLinkAppended(text, noteId, linkText),
+    });
   }
 
   /** Host only: the ids of the notes on these lines (0-based) of the document. */
@@ -79,16 +78,7 @@ export class ObsidianWorkspace implements Workspace {
 
   /** The open editor's text when the file is open (it may not be saved yet), else the vault's. */
   private async currentText(path: string): Promise<string> {
-    const editor = this.openEditor(path);
-    return editor ? editor.getValue() : this.app.vault.cachedRead(this.fileAt(path));
-  }
-
-  private openEditor(path: string): Editor | undefined {
-    for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
-      const view = leaf.view;
-      if (view instanceof MarkdownView && view.file?.path === path) return view.editor;
-    }
-    return undefined;
+    return currentText(this.app, this.fileAt(path));
   }
 
   private fileAt(path: string): TFile {

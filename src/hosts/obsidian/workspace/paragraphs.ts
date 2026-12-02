@@ -1,4 +1,4 @@
-import { applyEdit, blockIdFor, linkEdits, withoutBlockId } from './blockIds';
+import { applyEdit, blockIdFor, linkEdits, withoutBlockId } from '../../../core/page/blockIds';
 import { WorkspaceError } from '../../../app/errors';
 import { fingerprint } from '../../../core/fingerprint';
 import type { Note, NoteKind } from '../../../core/model';

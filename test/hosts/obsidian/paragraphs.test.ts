@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { WorkspaceError } from '../../../src/app/errors';
-import { blockIdFor } from '../../../src/hosts/obsidian/workspace/blockIds';
+import { blockIdFor } from '../../../src/core/page/blockIds';
 import { fingerprint } from '../../../src/core/fingerprint';
 import {
   lineOfNote,

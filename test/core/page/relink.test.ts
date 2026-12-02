@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { linkTargetOf, noteIdOf, partsOfNoteId, relinkLine } from '../../../src/hosts/obsidian/workspace/relink';
-import { summaryBody } from '../../../src/hosts/obsidian/pages/summarySection';
+import { linkTargetOf, noteIdOf, partsOfNoteId, relinkLine } from '../../../src/core/page/relink';
+import { summaryBody } from '../../../src/core/page/summarySection';
 
 describe('relinkLine', () => {
   it('points only the old topic link at the new one, in place', () => {
