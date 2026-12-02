@@ -18,10 +18,16 @@ const FRONT = '---\ndescription: Customer\naliases: []\n---\n';
 
 type World = ReturnType<typeof fakeApp> & { keeper: NotesKeeper; backSync: BackSync };
 
-function world(note: string, page = FRONT): World {
+interface Options {
+  extra?: Record<string, string>;
+  enabled?: boolean;
+}
+
+function world(note: string, page = FRONT, options: Options = {}): World {
   const app = fakeApp();
   app.vault.seed(PAGE, page);
   app.vault.seed(NOTE, note);
+  Object.entries(options.extra ?? {}).forEach(([path, content]) => app.vault.seed(path, content));
   app.metadataCache.reindex();
   const writes = new PageWrites();
   const isTopicPage = (path: string) => path.startsWith('Topics/');
@@ -30,7 +36,7 @@ function world(note: string, page = FRONT): World {
     linkedNotes: new LinkedNotes(app as unknown as App, isTopicPage),
     isTopicPage,
     topicFolder: () => 'Topics',
-    enabled: () => true,
+    enabled: () => options.enabled ?? true,
     heading: 'Notes',
     formatDay: (day) => `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`,
     writes,
@@ -52,8 +58,8 @@ async function settle(): Promise<void> {
   for (let round = 0; round < 6; round++) await vi.advanceTimersByTimeAsync(5000);
 }
 
-async function started(note: string, page?: string): Promise<World> {
-  const w = world(note, page);
+async function started(note: string, page?: string, options?: Options): Promise<World> {
+  const w = world(note, page, options);
   await w.backSync.syncAll();
   w.keeper.refreshAll();
   await settle();
@@ -231,5 +237,75 @@ describe('while Obsidian was closed', () => {
     expect(text(w, NOTE)).toMatch(/^Ayşe indirim istedi\. \[\[Ayşe\]\]/);
     expect(text(w, PAGE)).not.toContain('↗');
     expect(quotes(w)).toHaveLength(1);
+  });
+});
+
+describe('more of a real vault', () => {
+  it('shows a section page notes under its heading on the parent page, and refreshes the parent', async () => {
+    const section = 'Topics/Ayşe/Fiyat.md';
+    const w = await started('Ayşe aradı. [[Ayşe]]\n\nFiyat sabit. [[Fiyat]]\n', undefined, { extra: { [section]: FRONT } });
+
+    expect(text(w, PAGE)).toMatch(/- Ayşe aradı\. \[\[[^\n]*\n\n### Fiyat\n- Fiyat sabit\. \[\[/);
+
+    w.vault.edit(NOTE, (note) => note.replace('Fiyat sabit.', 'Fiyat yüzde 10 indirimli.'));
+    await settle();
+    expect(text(w, PAGE)).toContain('- Fiyat yüzde 10 indirimli. [[');
+  });
+
+  it('never quotes a topic page that links another topic, nor a note in a subfolder named like a page', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n', undefined, { extra: { 'Topics/Acme.md': `${FRONT}Ayşe orada çalışıyor. [[Ayşe]]\n` } });
+
+    expect(quotes(w)).toHaveLength(1);
+    expect(text(w, PAGE)).not.toContain('orada çalışıyor');
+  });
+
+  it('writes nothing at all when gathering notes is turned off', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n', undefined, { enabled: false });
+
+    expect(text(w, PAGE)).toBe(FRONT);
+    expect(w.vault.writes.get(PAGE)).toBeUndefined();
+  });
+
+  it('orders the page newest day first, then by note, then by line', async () => {
+    const w = await started('B satırı. [[Ayşe]]\n\nA satırı. [[Ayşe]]\n', undefined, {
+      extra: { '2026-11-20.md': 'Eski. [[Ayşe]]\n', 'Notes/Zeta.md': 'Zeta. [[Ayşe]]\n', 'Notes/Alfa.md': 'Alfa. [[Ayşe]]\n' },
+    });
+
+    const order = quotes(w).map((line) => /^- (\S+)/.exec(line)?.[1]);
+    expect(order).toEqual(['B', 'A', 'Eski.', 'Alfa.', 'Zeta.']);
+  });
+
+  it('does not hold back a refresh after its own write: a note change shows within the usual delay', async () => {
+    const w = await started('Ayşe aradı. [[Ayşe]]\n');
+
+    w.vault.edit(NOTE, (note) => note.replace('aradı', 'yine aradı'));
+    await vi.advanceTimersByTimeAsync(2500);
+
+    expect(quotes(w)[0]).toContain('- Ayşe yine aradı. [[');
+  });
+});
+
+describe('with the note open in an editor', () => {
+  it('reads the editor, writes the block id there, but never on the line being typed', async () => {
+    const w = world('Ayşe aradı. [[Ayşe]]\n\nŞimdi yazıyorum [[Ayşe]]\n');
+    w.openEditor(NOTE).cursorLine = 2;
+    w.keeper.refreshAll();
+    await settle();
+
+    const lines = text(w, NOTE).split('\n');
+    expect(lines[0]).toMatch(/\^ts-[0-9a-f]+$/);
+    expect(lines[2]).toBe('Şimdi yazıyorum [[Ayşe]]');
+  });
+
+  it('carries a page edit into the open editor', async () => {
+    const w = world('- Ayşe aradı. [[Ayşe]]\n');
+    w.openEditor(NOTE).cursorLine = 1;
+    w.keeper.refreshAll();
+    await settle();
+
+    editQuote(w, '- Ayşe aradı. [[', '- Ayşe iki kez aradı. [[');
+    await settle();
+
+    expect(text(w, NOTE)).toMatch(/^- Ayşe iki kez aradı\. \[\[Ayşe\]\] \^ts-[0-9a-f]+\n$/);
   });
 });

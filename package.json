@@ -12,11 +12,14 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "sync:shared": "node scripts/sync-shared.ts",
-    "verify": "npm run typecheck && npm run lint && npm run test:coverage"
+    "verify": "npm run typecheck && npm run lint && npm run test:coverage",
+    "test:mutation": "stryker run"
   },
   "devDependencies": {
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.13",
+    "@stryker-mutator/core": "^8.7.1",
+    "@stryker-mutator/vitest-runner": "^8.7.1",
     "@types/node": "^22.10.0",
     "@typescript-eslint/eslint-plugin": "^8.18.0",
     "@typescript-eslint/parser": "^8.18.0",

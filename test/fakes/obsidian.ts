@@ -34,7 +34,46 @@ export class TFolder extends TAbstractFile {
   children: TAbstractFile[] = [];
 }
 
-export class MarkdownView {}
+export class MarkdownView {
+  constructor(
+    public file: TFile,
+    public editor: FakeEditor,
+  ) {}
+}
+
+/** An open editor on one file: what it holds is what the file holds, written through at once. */
+export class FakeEditor {
+  cursorLine = 0;
+
+  constructor(
+    private readonly vault: FakeVault,
+    private readonly path: string,
+  ) {}
+
+  getValue(): string {
+    return this.vault.contents.get(this.path) ?? '';
+  }
+
+  getLine(line: number): string {
+    return this.getValue().split('\n')[line] ?? '';
+  }
+
+  getCursor(): { line: number; ch: number } {
+    return { line: this.cursorLine, ch: 0 };
+  }
+
+  replaceRange(text: string, from: { line: number; ch: number }, to: { line: number; ch: number } = from): void {
+    const lines = this.getValue().split('\n');
+    const start = offsetOf(lines, from);
+    const end = offsetOf(lines, to);
+    const value = this.getValue();
+    this.vault.edit(this.path, () => value.slice(0, start) + text + value.slice(end));
+  }
+}
+
+function offsetOf(lines: string[], at: { line: number; ch: number }): number {
+  return lines.slice(0, at.line).reduce((sum, line) => sum + line.length + 1, 0) + at.ch;
+}
 
 export class Vault {
   static recurseChildren(folder: TFolder, callback: (file: TAbstractFile) => void): void {
@@ -190,14 +229,27 @@ export class FakeMetadataCache extends Events {
 }
 
 /** An app with no editors open: every write goes through the vault. */
-export function fakeApp(): { vault: FakeVault; metadataCache: FakeMetadataCache; workspace: unknown; fileManager: unknown } {
+export function fakeApp(): {
+  vault: FakeVault;
+  metadataCache: FakeMetadataCache;
+  workspace: unknown;
+  fileManager: unknown;
+  openEditor: (path: string) => FakeEditor;
+} {
   const metadataCache = new FakeMetadataCache();
   const vault = new FakeVault(metadataCache);
+  const views: MarkdownView[] = [];
+  const openEditor = (path: string) => {
+    const editor = new FakeEditor(vault, path);
+    views.push(new MarkdownView(vault.getAbstractFileByPath(path) as TFile, editor));
+    return editor;
+  };
   return {
     vault,
     metadataCache,
-    workspace: { getLeavesOfType: () => [], onLayoutReady: (callback: () => void) => callback() },
+    workspace: { getLeavesOfType: () => views.map((view) => ({ view })), onLayoutReady: (callback: () => void) => callback() },
     fileManager: { generateMarkdownLink: (file: TFile) => `[[${file.basename}]]` },
+    openEditor,
   };
 }
 

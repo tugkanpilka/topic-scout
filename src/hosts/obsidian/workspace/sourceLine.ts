@@ -5,7 +5,7 @@
  * a topic page keeps the marks and the tail as they were.
  */
 
-const HEAD = /^(\s*(?:>\s?)*\s*(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)?)/;
+const HEAD = /^(\s*(?:>\s*)*(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)?)/;
 const TAIL = /((?:\s*(?<!!)\[\[[^\]]*\]\])*(?:\s+\^[A-Za-z0-9-]+)?\s*)$/;
 
 export interface LineParts {
