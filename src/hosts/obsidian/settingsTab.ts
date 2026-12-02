@@ -38,13 +38,7 @@ export class TopicScoutSettingTab extends PluginSettingTab {
       this.providerItem(),
       ...PROVIDERS.flatMap((provider) => this.serviceItems(provider)),
       { name: this.strings.folderName, desc: this.strings.folderDesc, control: { type: 'folder', key: 'topicFolder' } },
-      { name: this.strings.autoLinkName, desc: this.strings.autoLinkDesc, control: { type: 'toggle', key: 'autoLink' } },
-      {
-        name: this.strings.autoCreateName,
-        desc: this.strings.autoCreateDesc,
-        visible: () => this.store.current().autoLink,
-        control: { type: 'toggle', key: 'autoCreatePages' },
-      },
+      ...this.autoLinkItems(),
       { name: this.strings.verboseName, desc: this.strings.verboseDesc, control: { type: 'toggle', key: 'verboseLog' } },
     ];
   }
@@ -61,6 +55,20 @@ export class TopicScoutSettingTab extends PluginSettingTab {
     await this.store.save(this.patchFor(key, value));
     // Rows shown only for one service, or only while linking on its own is on.
     if (key === 'provider' || key === 'autoLink') this.refreshDomState();
+  }
+
+  /** Linking on its own, and opening new pages on its own (shown only while the first is on). */
+  private autoLinkItems(): SettingDefinitionItem[] {
+    const { strings } = this;
+    return [
+      { name: strings.autoLinkName, desc: strings.autoLinkDesc, control: { type: 'toggle', key: 'autoLink' } },
+      {
+        name: strings.autoCreateName,
+        desc: strings.autoCreateDesc,
+        visible: () => this.store.current().autoLink,
+        control: { type: 'toggle', key: 'autoCreatePages' },
+      },
+    ];
   }
 
   private providerItem(): SettingDefinitionItem {
