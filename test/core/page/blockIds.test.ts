@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyEdit, blockIdFor, blockIdOf, linkEdits, unusedBlockId, withoutBlockId } from '../../../src/hosts/obsidian/workspace/blockIds';
+import { applyEdit, blockIdFor, blockIdOf, linkEdits, unusedBlockId, withoutBlockId } from '../../../src/core/page/blockIds';
 
 describe('block ids', () => {
   it('reads and drops a trailing block id only', () => {

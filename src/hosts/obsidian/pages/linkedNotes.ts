@@ -1,12 +1,13 @@
 import type { App, Editor } from 'obsidian';
-import { MarkdownView, TFile } from 'obsidian';
+import { TFile } from 'obsidian';
 
 import { fingerprint } from '../../../core/fingerprint';
-import { blockIdFor, blockIdOf, unusedBlockId } from '../workspace/blockIds';
+import { blockIdFor, blockIdOf, unusedBlockId } from '../../../core/page/blockIds';
+import { changeFile, currentText } from '../workspace/openFiles';
 import { plainText, readBlocks, toNotes } from '../workspace/paragraphs';
-import { partsOf } from '../workspace/sourceLine';
-import type { NoteRef } from './notesSection';
-import { dayFromName } from './notesSection';
+import { partsOf } from '../../../core/page/sourceLine';
+import type { NoteRef } from '../../../core/page/notesSection';
+import { dayFromName } from '../../../core/page/notesSection';
 
 /** A linked paragraph found in a file, before its block id is sure. */
 interface Found {
@@ -70,31 +71,15 @@ export class LinkedNotes {
       });
   }
 
-  private async textOf(file: TFile): Promise<string> {
-    const editor = this.editorOf(file.path);
-    return editor ? editor.getValue() : this.app.vault.cachedRead(file);
+  private textOf(file: TFile): Promise<string> {
+    return currentText(this.app, file);
   }
 
   /** Writes new block ids at the ends of their lines: in the open editor when there is one. */
   private async addMissingIds(file: TFile, missing: Found[]): Promise<void> {
     if (missing.length === 0) return;
-    const editor = this.editorOf(file.path);
     const ends = onePerBlock(missing);
-    if (editor) {
-      // Never on the line being typed: the id would land under the caret. It comes with a later refresh.
-      const typing = editor.getCursor().line;
-      ends
-        .filter((entry) => entry.end !== typing)
-        .forEach((entry) => editor.replaceRange(` ^${entry.blockId}`, { line: entry.end, ch: editor.getLine(entry.end).trimEnd().length }));
-      return;
-    }
-    await this.app.vault.process(file, (text) => withIds(text, ends));
-  }
-
-  private editorOf(path: string): Editor | undefined {
-    const views = this.app.workspace.getLeavesOfType('markdown').map((leaf) => leaf.view);
-    const view = views.find((candidate) => candidate instanceof MarkdownView && candidate.file?.path === path);
-    return view instanceof MarkdownView ? view.editor : undefined;
+    await changeFile(this.app, file, { inEditor: (editor) => idsInEditor(editor, ends), inText: (text) => withIds(text, ends) });
   }
 }
 
@@ -122,6 +107,14 @@ class BlockIds {
     this.byEnd.set(end, id);
     return id;
   }
+}
+
+/** Never on the line being typed: the id would land under the caret. It comes with a later refresh. */
+function idsInEditor(editor: Editor, ends: Found[]): void {
+  const typing = editor.getCursor().line;
+  ends
+    .filter((entry) => entry.end !== typing)
+    .forEach((entry) => editor.replaceRange(` ^${entry.blockId}`, { line: entry.end, ch: editor.getLine(entry.end).trimEnd().length }));
 }
 
 /** The text with each missing block id appended to its line (lines that got one meanwhile are left alone). */

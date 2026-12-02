@@ -3,8 +3,8 @@ import { TFile, TFolder, Vault } from 'obsidian';
 
 import type { LinkedNotes } from './linkedNotes';
 import type { PageWrites } from './pageWrites';
-import type { NoteGroup } from './notesSection';
-import { notesBody, withNotesSection } from './notesSection';
+import type { NoteGroup } from '../../../core/page/notesSection';
+import { notesBody, withNotesSection } from '../../../core/page/notesSection';
 
 /** How long after the last change a topic page is brought up to date. */
 export const REFRESH_DELAY_MS = 2000;

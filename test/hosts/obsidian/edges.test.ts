@@ -4,12 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { dayFromName, markedPart, notesBody, withMarkedPart } from '../../../src/hosts/obsidian/pages/notesSection';
+import { dayFromName, markedPart, notesBody, withMarkedPart } from '../../../src/core/page/notesSection';
 import { PageWrites } from '../../../src/hosts/obsidian/pages/pageWrites';
-import { editedQuotes, quotedLine, readQuotedLine, sourcePathOf } from '../../../src/hosts/obsidian/pages/quotedLine';
-import { applyEdit, blockIdFor, blockIdOf, linkEdits } from '../../../src/hosts/obsidian/workspace/blockIds';
+import { editedQuotes, quotedLine, readQuotedLine, sourcePathOf } from '../../../src/core/page/quotedLine';
+import { applyEdit, blockIdFor, blockIdOf, linkEdits } from '../../../src/core/page/blockIds';
 import { placeOfNote, plainText, readBlocks, withLinkAppended } from '../../../src/hosts/obsidian/workspace/paragraphs';
-import { partsOf, withWords } from '../../../src/hosts/obsidian/workspace/sourceLine';
+import { partsOf, withWords } from '../../../src/core/page/sourceLine';
 import { fingerprint } from '../../../src/core/fingerprint';
 
 describe('marked parts', () => {
@@ -177,7 +177,7 @@ describe('more marked-part and quote edges', () => {
   });
 
   it('keeps own lines exactly: several, a heading of another level, a ### mid-line; not blank ones', async () => {
-    const { withNotesSection } = await import('../../../src/hosts/obsidian/pages/notesSection');
+    const { withNotesSection } = await import('../../../src/core/page/notesSection');
     const page = `<!-- topic-scout:notes -->\n${quote}\n   \n# Başlık\nNot ### x\n### Fiyat\n<!-- /topic-scout:notes -->\n`;
     const result = withNotesSection(page, quote, 'Notes');
     expect(result).toBe(`<!-- topic-scout:notes -->\n${quote}\n<!-- /topic-scout:notes -->\n# Başlık\nNot ### x\n`);
@@ -188,7 +188,7 @@ describe('more marked-part and quote edges', () => {
   });
 
   it('rejects anything glued after the key, and recognises every older quote', async () => {
-    const { isPluginLine } = await import('../../../src/hosts/obsidian/pages/quotedLine');
+    const { isPluginLine } = await import('../../../src/core/page/quotedLine');
     expect(readQuotedLine('- a [[n#^x|d]] %%ab12%%junk')).toBeUndefined();
     expect(isPluginLine('- Nov 25, 2026: a [[n#^x|↗]]')).toBe(true);
     expect(isPluginLine('- Nov 25, 2026: a [[n#^x|↗]] %%ab12%%')).toBe(true);

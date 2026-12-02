@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayFromName, notesBody, withNotesSection } from '../../../src/hosts/obsidian/pages/notesSection';
-import type { NoteRef } from '../../../src/hosts/obsidian/pages/notesSection';
-import { quotedLine, readQuotedLine, sourcePathOf } from '../../../src/hosts/obsidian/pages/quotedLine';
+import { dayFromName, notesBody, withNotesSection } from '../../../src/core/page/notesSection';
+import type { NoteRef } from '../../../src/core/page/notesSection';
+import { quotedLine, readQuotedLine, sourcePathOf } from '../../../src/core/page/quotedLine';
 
 const day = (text: string) => new Date(`${text}T00:00:00`);
 const pad = (value: number) => String(value).padStart(2, '0');

@@ -7,12 +7,14 @@ An Obsidian plugin that suggests a topic page for each paragraph as you write
 
 | Folder | Imports | Holds |
 |---|---|---|
-| `src/core/` | nothing | pure functions: table of contents, prompt, reply check, note selection, suggestions |
+| `src/core/` | nothing | pure functions: table of contents, prompt, reply check, note selection, suggestions; `page/`: the topic page's text format (quotes, Notes part, block ids, source line words) |
 | `src/app/` | core | ports (`LanguageModel`, `Workspace`, `Memory`), errors, run trace, `Suggester` |
 | `src/llm/` | app, core | model adapters (`gemini/`, `openai/`, `anthropic/`, `ollama/`) on one `exchange()`, retry |
 | `src/hosts/obsidian/` | app, core, llm | the only place that imports `obsidian` / CodeMirror |
 
 - Logic goes into pure functions; Obsidian glue stays thin.
+- Every change to a line of a note goes through `hosts/obsidian/workspace/openFiles.ts`
+  (open editor when the file is open, else `vault.process`). Never write a second copy.
 - No registries, DI libraries or event buses. `main.ts` wires by hand.
 - Functions: at most 15 lines, 8 statements, complexity 6 (eslint fails above).
 - Errors crossing a port are `LlmError` / `WorkspaceError` only.

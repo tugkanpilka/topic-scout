@@ -1,5 +1,5 @@
-import type { PageSummary } from '../../../core/model';
-import { linkTargetOf } from '../workspace/relink';
+import type { PageSummary } from '../model';
+import { linkTargetOf } from './relink';
 
 /** How a source link after a sentence reads: a small arrow to the note. */
 const SOURCE_LABEL = '↗';

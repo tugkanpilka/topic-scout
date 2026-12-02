@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { partsOf, withWords } from '../../../src/hosts/obsidian/workspace/sourceLine';
+import { partsOf, withWords } from '../../../src/core/page/sourceLine';
 
 describe('source lines', () => {
   it('splits marks, words and the plugin tail', () => {
