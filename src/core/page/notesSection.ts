@@ -64,9 +64,10 @@ export function notesBody(groups: NoteGroup[], formatDay: (day: Date) => string)
 /**
  * The page with its marked part replaced by `body`. A page without the part
  * gets it, under `heading`, right after its front matter, so the person's own
- * text stays below it.
+ * text stays below it; with no notes to show, it stays as it is.
  */
 export function withNotesSection(page: string, body: string, heading: string): string {
+  if (body === '' && !page.includes(start('notes'))) return page;
   const written = withMarkedPart(page, 'notes', body, heading);
   const own = ownLinesIn(markedPart(page, 'notes'), body);
   return own.length === 0 ? written : afterPart(written, 'notes', own);

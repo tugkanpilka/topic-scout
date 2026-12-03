@@ -1,4 +1,4 @@
-Fixes from a round of edge-case testing:
-- Editing the same quote on a topic page again, before the page refreshed, now reaches your note. Before, only the first change did.
-- When a note line and its quote are changed at the same moment, the note is kept, as before, and a notice now tells you that the page edit was not saved, with its words.
-- A quote whose hidden id was deleted, or whose link Obsidian rewrote when its note moved, no longer shows up twice on the page.
+Fixes from testing with a local model through Ollama:
+- Topic Scout now tells Ollama how much text a run needs. Before, on Macs with less memory, Ollama could quietly cut a large vault's topic list, and suggestions got worse.
+- A topic page with no linked notes no longer gets an empty "Notes" heading.
+- The README says what to expect from Ollama: about half a minute per suggestion and about 7 GB of free memory.
