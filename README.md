@@ -45,7 +45,9 @@ page's `description` and `aliases` properties help the model recognise it.
    - **OpenAI**: key at <https://platform.openai.com/api-keys>
    - **Claude**: key at <https://platform.claude.com/settings/keys>
    - **Ollama**, a model on your own computer, no key:
-     install from <https://ollama.com/download>, then `ollama pull qwen3:8b`
+     install from <https://ollama.com/download>, then `ollama pull qwen3:8b`.
+     It thinks before it answers, so a suggestion takes about half a minute
+     on a laptop, and it needs about 7 GB of free memory.
 2. Install and turn on Topic Scout under **Settings → Community plugins**.
 3. In **Settings → Topic Scout**, pick the service and choose or add its key
    in Obsidian's keychain. Each service keeps its own key and model, so you

@@ -59,6 +59,13 @@ describe('withNotesSection', () => {
     expect(result).toContain(`${second}\n<!-- /topic-scout:notes -->\nKendi eklediğim satır\n`);
   });
 
+  it('leaves a page without notes as it is, instead of adding an empty part', () => {
+    const page = '---\ndescription: x\n---\nMy own text\n';
+
+    expect(withNotesSection(page, '', 'Notes')).toBe(page);
+    expect(withNotesSection(`${page}<!-- topic-scout:notes -->\nold\n<!-- /topic-scout:notes -->\n`, '', 'Notes')).toContain('<!-- topic-scout:notes -->\n\n<!-- /topic-scout:notes -->');
+  });
+
   it('works on a page without front matter', () => {
     expect(withNotesSection('', first, 'Notes')).toBe(`## Notes\n<!-- topic-scout:notes -->\n${first}\n<!-- /topic-scout:notes -->\n`);
   });

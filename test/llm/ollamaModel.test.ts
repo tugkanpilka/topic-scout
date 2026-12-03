@@ -4,7 +4,7 @@ import type { LlmError } from '../../src/app/errors';
 import type { PromptRequest } from '../../src/core/model';
 import type { HttpPost } from '../../src/llm/http';
 import { createLanguageModel } from '../../src/llm/modelChoice';
-import { OllamaModel } from '../../src/llm/ollama/ollamaModel';
+import { contextFor, OllamaModel } from '../../src/llm/ollama/ollamaModel';
 
 const REQUEST: PromptRequest = { system: 'instruction', prompt: 'notes', schema: { type: 'object' } };
 
@@ -27,11 +27,21 @@ describe('OllamaModel', () => {
     expect(sent.url).toBe('http://localhost:11434/api/chat');
     expect(sent.headers).not.toHaveProperty('authorization');
     expect(body).toMatchObject({ model: 'qwen3:8b', stream: false, format: { type: 'object' } });
-    expect(body.options.temperature).toBe(0);
+    expect(body.options).toEqual({ temperature: 0, num_predict: 16_384, num_ctx: 24_576 });
     expect(body.messages).toEqual([
       { role: 'system', content: 'instruction' },
       { role: 'user', content: 'notes' },
     ]);
+  });
+
+  it('asks for a context window that holds what is sent plus the reply, in 8K steps', () => {
+    const sized = (chars: number) => contextFor({ ...REQUEST, system: '', prompt: 'x'.repeat(chars) });
+
+    expect(sized(0)).toBe(16_384);
+    expect(sized(1)).toBe(24_576);
+    expect(sized(3 * 8192)).toBe(24_576);
+    expect(sized(3 * 8192 + 1)).toBe(32_768);
+    expect(contextFor({ ...REQUEST, system: 'x'.repeat(3 * 8192), prompt: 'y' })).toBe(32_768);
   });
 
   it('reads a reply cut at the length limit as cutOff', async () => {
